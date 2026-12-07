@@ -9,9 +9,10 @@ pick this repo up there.
    the cloud browser / Imad's Chrome (PAT cannot create repos), then push.
 2. **Cloudflare Pages** project `baby-names` from that repo:
    production branch `main`, framework None, build command empty,
-   output `/`. Expected URL https://baby-names.pages.dev — if Pages
-   assigns a suffixed URL instead, update `BASE` in `build.py`,
-   rebuild, re-push.
+   output `/`. **LIVE URL (confirmed 7 Dec 2026):
+   https://baby-names-e4f.pages.dev** — Pages assigned the suffixed
+   URL; `BASE` in `build.py` updated to it and the site rebuilt
+   (1,216 pages; sitemap/canonical/OG all on the real domain).
 3. **Google Search Console** property for the live URL + submit
    `sitemap.xml`. (Verification meta already in every page head —
    re-verified Wave 4, 7 Dec 2026: `google-site-verification` IS

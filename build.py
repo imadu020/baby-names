@@ -22,7 +22,7 @@ import json, os, re, sys, unicodedata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data_names import NAMES as RAW_NAMES
 
-BASE = "https://baby-names.pages.dev"
+BASE = "https://baby-names-e4f.pages.dev"
 BRAND = "NameNest"
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CHECKED = "7 December 2026"
