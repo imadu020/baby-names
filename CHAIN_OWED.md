@@ -13,18 +13,31 @@ pick this repo up there.
    assigns a suffixed URL instead, update `BASE` in `build.py`,
    rebuild, re-push.
 3. **Google Search Console** property for the live URL + submit
-   `sitemap.xml`. (Verification meta already in every page head:
-   `4cG-Xgdo_r61ClE7yeh8MrbAPYSqcxFUXi9z2Y-alfo` — same fleet pair the
-   sibling pre-registration sites carry.)
-4. **Bing Webmaster** add + verify + sitemap. (Meta already in head:
-   `1E87C6B7FD19545AFC1FB12AB9DDC39A`.)
+   `sitemap.xml`. (Verification meta already in every page head —
+   re-verified Wave 4, 7 Dec 2026: `google-site-verification` IS
+   present; what is owed is the console registration + sitemap
+   submission, not the meta.)
+4. **Bing Webmaster** add + verify + sitemap. (Meta `msvalidate.01`
+   IS present in every page head — same status as GSC: registration
+   owed, meta not missing.)
 5. **GA4** property in account `417567704` + measurement ID wired in.
    (No GA tag yet — same state as sibling sites at this stage.)
-6. **Adsterra** register the site (adult off; standard units: Native +
-   300×250 + 728×90 + Smartlink; NO popunder, NO social bar), then fill
-   the empty slots in `assets/js/ads.js` and the footer Smartlink per
-   the fleet pattern. **Note:** a baby/parenting audience — keep ad
-   categories family-safe.
+6. **Adsterra — OWED (Wave 4 ads track, verified 7 Dec 2026):**
+   register the site (adult off; family-safe categories for a
+   baby/parenting audience), create units (Native + 300×250 +
+   728×90) + Smartlink, then fill the empty slot keys in
+   `assets/js/ads.js` and the footer Smartlink per the fleet pattern.
+   NO popunder, NO social bar. **No keys exist yet and none are
+   invented in the code** — all slot values are empty strings and
+   empty slots remove themselves. Slot STRUCTURES now in place
+   (labelled, in-flow, never covering/disguised):
+   `page-top` (every page), `page-bottom` (every page),
+   `home-after-popular` (homepage, after the popular lists),
+   `name-after-meaning` (all 1,144 name pages, after the meaning
+   section), `list-mid` (list pages with 8+ names, mid-list).
+   **Download pattern: NOT APPLICABLE** — the site has no file
+   download; the Wave 4 printable shortlist uses the browser's own
+   print, so no download ad pattern is owed or invented.
 7. **IndexNow:** key `286725a4077a22129ee60195c711c8a4` (key file at repo
    root). After the site is live: `python3 tools/submit_indexnow.py`.
 8. **WebMint hub card** for NameNest + a NameNest card in the Nomes do

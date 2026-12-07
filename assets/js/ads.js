@@ -1,13 +1,21 @@
 /* NameNest — ad loader (fleet pattern).
    Slot structure is in place (page-top = leaderboard position,
-   page-bottom = banner + native position). Adsterra registration
-   for this site is a console step still owed — until its codes are
-   wired here, empty slots remove themselves and nothing shows.
+   page-bottom = banner + native position). Wave 4 added in-content
+   structures: home-after-popular (homepage, after the popular lists),
+   name-after-meaning (name pages, after the meaning section) and
+   list-mid (list pages, mid-list). All are labelled, in-flow slots —
+   never covering content, never disguised as content.
+   Adsterra registration for this site is a console step still owed —
+   until its codes are wired here, empty slots remove themselves and
+   nothing shows. No keys are invented in this file.
    NO popunder, NO social bar (fleet rule for new sites). */
 window.ADS_CONFIG = {
   slots: {
     "page-top": "",
-    "page-bottom": ""
+    "page-bottom": "",
+    "home-after-popular": "",
+    "name-after-meaning": "",
+    "list-mid": ""
   }
 };
 (function () {

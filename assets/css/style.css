@@ -108,3 +108,15 @@ h1 .hl,h2 .hl{background:var(--accent);color:#fff;padding:0 .18em}
 a{color:var(--ink);text-decoration-color:var(--accent)}
 .card{border-top:8px solid var(--accent)}
 table.data th{background:var(--ink);color:#fff}
+/* Wave 4: shortlist / compare / printable announcement list */
+.save-btn{cursor:pointer}
+.table-scroll{overflow-x:auto}
+.announce{border:2px solid var(--ink);border-top:8px solid var(--accent);border-radius:12px;padding:18px 20px;margin:26px 0;background:#fff}
+.announce-list{list-style:none;padding:0;margin:14px 0}
+.announce-list li{margin:.55em 0;font-size:1.05rem}
+.ad-slot[data-slot="home-after-popular"],.ad-slot[data-slot="name-after-meaning"],.ad-slot[data-slot="list-mid"]{margin:26px auto}
+@media print{
+  .site-head,.site-foot,.sisters,.fleet-dir,.ad-slot,.no-print,.crumbs{display:none!important}
+  body{font-size:12pt}
+  main{max-width:none}
+}

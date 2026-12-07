@@ -48,6 +48,31 @@ UK, Canada and Australia. The English sister of Nomes do Brasil
 - SSA coverage: all 400 names in the SSA 2020–2025 top-200 (both
   genders) have pages; popularity facts render from the same data.
 
+## Wave 4 enhancement (7 Dec 2026)
+
+- **My shortlist** (`/shortlist/`, noindex, not in sitemap): save
+  names from any name page (button in the hero) or add by search on
+  the shortlist page; slugs only in browser localStorage, labelled
+  device-only everywhere; side-by-side compare table (gender, origin,
+  meaning, pronunciation, SSA popularity line exactly as published
+  on the name page — names outside the SSA 2020–2025 top 200 say so,
+  no invented ranking); one-click print of an announcement-style
+  list built only from the same published data. Search index gained
+  `p` (pronunciation) and `pop` (published SSA line) fields generated
+  from the same records — name data itself untouched.
+- **Homepage:** outcome-first lede, free/no-sign-up stated plainly,
+  one honest-limitation note (SSA US 2020–2025 top 200 only), and a
+  shortlist section. Build is now 1,216 pages.
+- **Ad slot structures** (all keys empty — Adsterra registration
+  still owed, see `CHAIN_OWED.md`): `home-after-popular`,
+  `name-after-meaning`, `list-mid` added to the existing
+  `page-top`/`page-bottom`. No popunder/social bar.
+- Re-verified after the wave: numerology audit zero content hits,
+  README search/filter spot-checks all reproduce (F+Greek 85,
+  letter Z 15, moon 6, gift 15, nonsense 0), SSA lines in the index
+  match the name pages verbatim (Olivia #1 / 95,853; Liam #1 /
+  124,842).
+
 ## Chain owed
 
 See `CHAIN_OWED.md` — GitHub repo + Cloudflare Pages (launch sitting in

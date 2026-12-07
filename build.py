@@ -163,7 +163,8 @@ for _lst, _g in ((SSA_BOYS, "M"), (SSA_GIRLS, "F")):
         POP.setdefault(slugify(_n), {})[_g] = (_i, _c)
 
 NAV = [("Search names", "/names/"), ("Biblical names", "/lists/biblical-names/"),
-       ("Trending (SSA)", "/lists/trending-names/"), ("Origins", "/origins/"), ("About", "/about/")]
+       ("Trending (SSA)", "/lists/trending-names/"), ("Origins", "/origins/"),
+       ("My shortlist", "/shortlist/"), ("About", "/about/")]
 
 
 def esc(s):
@@ -331,6 +332,7 @@ def foot(with_directory=False):
   </div>
 </footer>
 <script src="/assets/js/ads.js" defer></script>
+<script src="/assets/js/shortlist.js" defer></script>
 </body>
 </html>
 """
@@ -343,8 +345,8 @@ def breadcrumb_ld(items):
     return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False) + '</script>'
 
 
-def page(title, desc, path, body, ld_extra="", scripts=""):
-    html = head(title, desc, path, ld_extra) + body + foot(with_directory=(path == "/"))
+def page(title, desc, path, body, ld_extra="", scripts="", noindex=False):
+    html = head(title, desc, path, ld_extra, noindex=noindex) + body + foot(with_directory=(path == "/"))
     if scripts:
         html = html.replace("</body>", scripts + "\n</body>")
     return html
@@ -385,6 +387,17 @@ def pop_facts(e):
             rank, count = pop[g]
             out.append((g, rank, count))
     return out
+
+
+def pop_text(e):
+    """The same SSA facts as published on the name page, as one line for
+    the search index / shortlist compare table. Empty when the name is
+    not in the SSA 2020-2025 top 200 — never an invented ranking."""
+    parts = []
+    for g, rank, count in pop_facts(e):
+        parts.append(f"#{rank} for {'boys' if g == 'M' else 'girls'} — "
+                     f"{count:,} American babies were named {e['name']} between 2020 and 2025")
+    return "; ".join(parts)
 
 
 PAGES = {}
@@ -445,9 +458,13 @@ PAGES["index.html"] = page(
 <section class="hero">
   <span class="kicker">{len(NAMES)} names · {len(ORIGINS)} origins · SSA data</span>
   <h1>Baby name <span class="hl">meanings</span></h1>
-  <p class="lede">Type a name and learn, in seconds, what it really means, where it comes from, how to say it — and how many American babies were given it last year. Real etymology only: no invented meanings, no lucky numbers, no numerology.</p>
+  <p class="lede">Find a name you love — and know exactly what it really means. Type a name and learn, in seconds, its meaning, where it comes from, how to say it — and how many American babies were given it. Real etymology only: no invented meanings, no lucky numbers, no numerology.</p>
   {search_box()}
+  <p class="small"><strong>Free — no sign-up, no app, nothing to install.</strong> Save the names you like to <a href="/shortlist/">your shortlist</a> and compare them side by side.</p>
   <p class="small">Try: <a href="/names/olivia/">Olivia</a> · <a href="/names/liam/">Liam</a> · <a href="/names/theodore/">Theodore</a> · <a href="/names/freya/">Freya</a> · <a href="/names/amara/">Amara</a></p>
+  <div class="note-box">
+    <p style="margin:0"><strong>One honest limitation:</strong> popularity figures are US Social Security Administration data for 2020–2025 (top 200 per gender). A name outside that list shows no ranking here — we would rather show nothing than invent a number.</p>
+  </div>
 </section>
 <section>
   <h2>Top 10 names of 2025 (US)</h2>
@@ -469,6 +486,12 @@ PAGES["index.html"] = page(
   <div class="cards">
     {''.join(name_card(e) for e in top25_m[:8])}
   </div>
+</section>
+<div class="ad-slot" data-slot="home-after-popular"></div>
+<section>
+  <h2>Keep the names you love: your shortlist</h2>
+  <p>Choosing is comparing. Tap <strong>“Save to my shortlist”</strong> on any name page and your favourites are kept on this device — then open <a href="/shortlist/">My shortlist</a> to see them side by side (meaning, origin, pronunciation and the same SSA popularity figures published on their pages) and print a clean announcement-style list to share. Saved only in your browser: no account, and nothing leaves your device.</p>
+  <p><a class="btn" href="/shortlist/">Open my shortlist →</a></p>
 </section>
 <section>
   <h2>Lists for choosing a name</h2>
@@ -555,6 +578,8 @@ for e in NAMES:
   <h1>{esc(e['name'])}</h1>
   {biblical_note}
   <p class="lede">{esc(e['meaning'])}</p>
+  <p><button type="button" class="btn save-btn" data-save-slug="{e['slug']}">Save to my shortlist</button>
+  <span class="small">Saved only on this device — no account, nothing sent anywhere.</span></p>
 </section>
 <div class="fact-grid">
   <div class="fact"><div class="f-label">Meaning</div><div class="f-value">{esc(e['meaning'].split('—')[0].split(';')[0][:90])}</div></div>
@@ -568,6 +593,7 @@ for e in NAMES:
   <h2>The meaning of {esc(e['name'])}</h2>
   <p>{esc(e['name'])} is {g_phrase(e['gender'])} of {esc(e['origin'])} origin that means {esc(e['meaning'])}. It is one of the {len(NAMES)} names in our database — every one checked against standard name references, with debated origins stated openly.</p>
   {pop_body}
+  <div class="ad-slot" data-slot="name-after-meaning"></div>
   {variants_html}
   {famous_html}
 </section>
@@ -664,6 +690,11 @@ def list_page(slug, title, desc, kicker, lede, group, extra=""):
         "itemListElement": [{"@type": "ListItem", "position": i + 1,
                              "url": BASE + f"/names/{e['slug']}/", "name": e["name"]}
                             for i, e in enumerate(group)]}, ensure_ascii=False) + '</script>')
+    half = (len(group) + 1) // 2 if len(group) >= 8 else len(group)
+    mid_slot = '<div class="ad-slot" data-slot="list-mid"></div>' if len(group) >= 8 else ""
+    cards_html = ('<div class="cards">' + ''.join(name_card(e) for e in group[:half]) + "</div>"
+                  + mid_slot +
+                  ('<div class="cards">' + ''.join(name_card(e) for e in group[half:]) + "</div>" if half < len(group) else ""))
     return page(title, desc, f"/lists/{slug}/", f"""
 <section class="hero">
   <span class="kicker">{kicker}</span>
@@ -671,7 +702,7 @@ def list_page(slug, title, desc, kicker, lede, group, extra=""):
   <p class="lede">{lede}</p>
 </section>
 {extra}
-<div class="cards">{''.join(name_card(e) for e in group)}</div>
+{cards_html}
 """, items_ld + breadcrumb_ld([(BRAND, "/"), (title.split(' — ')[0], f"/lists/{slug}/")]))
 
 PAGES["lists/biblical-names/index.html"] = list_page(
@@ -745,6 +776,46 @@ PAGES["lists/trending-names/index.html"] = list_page(
     "These are the names America is actually choosing — the official Social Security rankings, not guesses. Tap any name for its meaning, origin and pronunciation.",
     trend_group, extra=trend_extra)
 
+# ------------------------------------------------------------------ shortlist
+PAGES["shortlist/index.html"] = page(
+    "My shortlist — compare your favourite baby names | NameNest",
+    "Your saved baby names, compared side by side: meaning, origin, pronunciation and US SSA popularity. Saved only on this device — free, no sign-up.",
+    "/shortlist/", f"""
+<section class="hero">
+  <span class="kicker">My shortlist · saved on this device only</span>
+  <h1>My <span class="hl">shortlist</span></h1>
+  <p class="lede">The names you saved, side by side — meaning, origin, pronunciation and the same US SSA popularity figures published on each name's page. Free, no sign-up.</p>
+  <p class="small"><strong>Device-only:</strong> your shortlist is stored in this browser (local storage) and is never sent anywhere. It will not follow you to another phone or browser, and clearing browser data deletes it.</p>
+</section>
+<section class="no-print">
+  <h2>Add a name</h2>
+  <form class="searchbox" id="shortlist-add" role="search">
+    <label for="q">Search a name to add</label>
+    <div class="searchrow">
+      <input id="q" type="search" autocomplete="off" placeholder="e.g. Olivia, Liam, Amara…">
+      <button type="submit">Add top match</button>
+    </div>
+    <div id="search-results" class="search-results" aria-live="polite"></div>
+  </form>
+  <p class="small">You can also tap “Save to my shortlist” on any <a href="/names/">name page</a>.</p>
+</section>
+<section>
+  <h2>Compare your names</h2>
+  <p id="shortlist-empty" class="small">Nothing saved yet — search above, or open a name page and tap “Save to my shortlist”.</p>
+  <div id="shortlist-compare"></div>
+  <p class="no-print"><button type="button" class="btn dark" id="shortlist-clear">Clear the whole shortlist</button></p>
+</section>
+<section id="announcement" class="announce">
+  <h2>Our shortlist</h2>
+  <p class="small">Our favourite names so far — with what each one means. Made with NameNest from its published name data.</p>
+  <div id="announcement-list"></div>
+  <p class="no-print"><button type="button" class="btn" id="shortlist-print">Print this list</button>
+  <span class="small">Prints a clean announcement-style list — names and meanings only, built from the data above.</span></p>
+</section>
+""", breadcrumb_ld([(BRAND, "/"), ("My shortlist", "/shortlist/")]),
+    scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/app.js" defer></script><script src="/assets/js/shortlist-page.js" defer></script>',
+    noindex=True)
+
 # ------------------------------------------------------------------ about / privacy / 404
 PAGES["about/index.html"] = page(
     "About NameNest — how we research baby name meanings",
@@ -782,6 +853,7 @@ PAGES["privacy/index.html"] = page(
   <ul class="notes">
     <li>NameNest has <strong>no sign-up</strong> and never asks for your name, email or phone number.</li>
     <li>Name search runs <strong>in your own browser</strong>: what you type is not sent to us.</li>
+    <li>Your <strong>shortlist</strong> is stored only in your own browser (local storage on this device). It is never sent to us or anyone else, and clearing your browser data deletes it.</li>
     <li>We use anonymous visit statistics (which pages are opened) to decide which names to add next.</li>
     <li>When advertising is switched on, ads will be served by the ad network (Adsterra), which may use its own cookies under its own policy. Ad slots on the site stay empty until then.</li>
     <li>Links to our other free websites lead to pages with their own policies.</li>
@@ -816,7 +888,8 @@ def main():
     for path, html in PAGES.items():
         write(path, html)
     idx = [{"n": e["name"], "s": e["slug"], "g": e["gender"], "o": e["origin"],
-            "m": e["meaning"], "v": [norm(v) for v in e["variants"]]} for e in NAMES]
+            "m": e["meaning"], "p": e["pron"], "pop": pop_text(e),
+            "v": [norm(v) for v in e["variants"]]} for e in NAMES]
     write("assets/js/search-index.js",
           "window.NAMES_INDEX = " + json.dumps(idx, ensure_ascii=False) + ";\n")
     urls = ["/", "/names/", "/origins/", "/about/", "/privacy/",
