@@ -6,7 +6,7 @@ UK, Canada and Australia. The English sister of Nomes do Brasil
 (Portuguese, Brazil).
 
 - **Brand:** NameNest · **Colour:** hard royal purple `#6A1B9A` on pure white
-- **Expected URL:** https://baby-names.pages.dev (Cloudflare Pages, pending the launch sitting)
+- **Expected URL:** https://baby-names-e4f.pages.dev (Cloudflare Pages, pending the launch sitting)
 - **Data:** `data_names.py` — 1,144 curated entries (name, gender, origin,
   meaning, pronunciation respelling, variants, verified famous bearers, tags)
 - **Popularity:** real US Social Security Administration data — Top 200

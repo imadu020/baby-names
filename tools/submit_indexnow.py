@@ -2,11 +2,11 @@
 """Submit all NameNest sitemap URLs to IndexNow. Run ONLY after
 the site is live and the key file is reachable at the site root."""
 import re, urllib.request, json
-BASE = "https://baby-names.pages.dev"
+BASE = "https://baby-names-e4f.pages.dev"
 KEY = "286725a4077a22129ee60195c711c8a4"
 sm = urllib.request.urlopen(BASE + "/sitemap.xml", timeout=30).read().decode()
 urls = re.findall(r"<loc>(.*?)</loc>", sm)
-payload = {"host": "baby-names.pages.dev", "key": KEY,
+payload = {"host": "baby-names-e4f.pages.dev", "key": KEY,
            "keyLocation": f"{BASE}/{KEY}.txt", "urlList": urls}
 req = urllib.request.Request("https://api.indexnow.org/indexnow",
                              data=json.dumps(payload).encode(),
