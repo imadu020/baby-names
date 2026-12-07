@@ -1,0 +1,844 @@
+#!/usr/bin/env python3
+"""NameNest — baby name meanings: meaning, origin, pronunciation.
+Static generator (WebMint fleet pattern).
+Colour: hard royal purple #6A1B9A on pure white.
+Checked 7 December 2026.
+
+QUALITY RULES (to beat the incumbent):
+- One page per name. Spelling variants do NOT get pages — they live
+  as variants on the canonical page; search finds them all.
+- Meaning = established etymology (Behind the Name standard).
+  Nothing invented; debated origins are stated as debated.
+- Famous bearers only where verifiable (biblical figures, history,
+  royalty, unmistakable public figures).
+- Popularity data is real: US Social Security Administration baby
+  name data, cited on-page.
+- HALAL CARE RULE: meanings and origins ONLY. No lucky numbers,
+  no numerology, no lucky colours, no fortune-telling — anywhere.
+  The About page states this as the site's public promise.
+"""
+import json, os, re, sys, unicodedata
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from data_names import NAMES as RAW_NAMES
+
+BASE = "https://baby-names.pages.dev"
+BRAND = "NameNest"
+ROOT = os.path.dirname(os.path.abspath(__file__))
+CHECKED = "7 December 2026"
+ACCENT = "#6A1B9A"
+
+
+def slugify(s):
+    s = unicodedata.normalize("NFD", s.strip().lower())
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def norm(s):
+    s = unicodedata.normalize("NFD", s.lower())
+    return "".join(c for c in s if unicodedata.category(c) != "Mn")
+
+
+def load_names():
+    by = {}
+    for raw in RAW_NAMES:
+        e = (tuple(raw) + ("",) * 8)[:8]
+        name, gender, origin, meaning, pron, variants, famous, tags = (x.strip() for x in e)
+        if not name or gender not in ("M", "F", "U") or not meaning or not pron:
+            continue
+        slug = slugify(name)
+        entry = {"name": name, "slug": slug, "gender": gender, "origin": origin,
+                 "meaning": meaning, "pron": pron,
+                 "variants": [v.strip() for v in variants.split(",") if v.strip()],
+                 "famous": famous, "tags": tags}
+        if slug in by:
+            old = by[slug]
+            old["variants"] = sorted(set(old["variants"] + entry["variants"] + [name]))
+            continue
+        by[slug] = entry
+    names = sorted(by.values(), key=lambda e: norm(e["name"]))
+    for e in names:
+        e["variant_links"] = [by[slugify(v)] for v in e["variants"]
+                              if slugify(v) in by and slugify(v) != e["slug"]]
+    return names
+
+
+NAMES = load_names()
+BY_SLUG = {e["slug"]: e for e in NAMES}
+ORIGINS = sorted({e["origin"] for e in NAMES}, key=norm)
+LETTERS = sorted({e["slug"][0].upper() for e in NAMES})
+
+# ------------------------------------------------------------- SSA data
+# US Social Security Administration, "Top names of the period
+# 2020-2025" (ssa.gov/oact/babynames/decades/names2020s.html),
+# read 7 Dec 2026: (name, babies given the name 2020-2025), rank order.
+SSA_BOYS = [("Liam",124842),("Noah",116024),("Oliver",89293),("James",72523),("Elijah",72049),
+("William",68067),("Henry",68047),("Lucas",65795),("Theodore",65579),("Benjamin",64922),
+("Mateo",62272),("Levi",57122),("Sebastian",53454),("Jack",53384),("Daniel",52726),
+("Michael",52631),("Alexander",51145),("Ethan",50594),("Samuel",50328),("Owen",48832),
+("John",48370),("Asher",47998),("Ezra",47728),("Leo",47481),("Jackson",47360),
+("Mason",47313),("Hudson",46951),("Joseph",46334),("David",45615),("Jacob",45178),
+("Julian",44640),("Logan",44192),("Luke",44149),("Luca",44138),("Matthew",44052),
+("Wyatt",42814),("Aiden",42793),("Elias",42605),("Gabriel",41496),("Dylan",41138),
+("Grayson",40746),("Isaac",39997),("Thomas",39782),("Carter",39334),("Maverick",39317),
+("Anthony",39033),("Santiago",37145),("Jayden",36062),("Miles",35899),("Charles",35125),
+("Josiah",34599),("Caleb",33903),("Lincoln",33535),("Cooper",33528),("Ezekiel",33114),
+("Isaiah",32963),("Christopher",32696),("Joshua",31854),("Nathan",31755),("Andrew",30959),
+("Nolan",30357),("Roman",30269),("Cameron",29421),("Adrian",29281),("Angel",28990),
+("Waylon",28366),("Wesley",27885),("Bennett",27444),("Jaxon",27421),("Aaron",27346),
+("Kai",26927),("Brooks",26835),("Axel",26475),("Christian",26297),("Eli",26169),
+("Ian",26113),("Ryan",25959),("Weston",25855),("Jonathan",25386),("Beau",25086),
+("Rowan",24763),("Everett",24478),("Silas",24464),("Leonardo",24361),("Robert",24325),
+("Colton",24244),("Thiago",24140),("Jeremiah",24091),("Easton",23634),("Landon",23240),
+("Jose",23075),("Micah",22651),("Parker",22420),("Jordan",21955),("Jameson",21927),
+("Gael",21645),("Adam",21571),("Dominic",21362),("Hunter",21341),("Xavier",21282),
+("Walker",21234),("Austin",21071),("Nicholas",20988),("Enzo",20965),("Theo",20784),
+("Greyson",20762),("Jace",20444),("Carson",20375),("August",20323),("Amir",20129),
+("Luka",20094),("Myles",19975),("Damian",19855),("Emmett",19429),("Kayden",19425),
+("River",19236),("Connor",19074),("Declan",18742),("Vincent",18653),("Atlas",18576),
+("Harrison",18397),("Ryder",18395),("Jaxson",18171),("Adriel",18150),("Sawyer",17914),
+("Giovanni",17879),("Milo",17747),("Archer",17566),("Arthur",17519),("Evan",17014),
+("Lorenzo",17011),("Jasper",16944),("Jonah",16935),("George",16661),("Emiliano",16562),
+("Luis",16432),("Diego",16414),("Bryson",16371),("Nathaniel",16088),("Kingston",15867),
+("Jason",15733),("Zion",15693),("Legend",15594),("Calvin",15419),("Carlos",15181),
+("Graham",15179),("Chase",15097),("Juan",15028),("Cole",14823),("Malachi",14631),
+("Dean",14496),("Brayden",14487),("Braxton",14215),("Jude",14212),("Matteo",14188),
+("Elliot",14126),("Leon",14110),("Ivan",14080),("Ashton",13993),("Jayce",13879),
+("Rhett",13652),("Max",13641),("Ace",13624),("Elliott",13551),("Hayden",13512),
+("Dawson",13322),("Jesus",13238),("Zachary",13208),("Arlo",13151),("Ryker",13150),
+("Tyler",13134),("Maxwell",13016),("Emmanuel",12863),("Ayden",12804),("Bentley",12662),
+("Charlie",12649),("Antonio",12619),("Judah",12583),("Kaiden",12561),("Amari",12427),
+("Beckett",12283),("Alan",12170),("Camden",12139),("Emilio",12063),("Matias",12024),
+("Kevin",11946),("Maddox",11843),("Nicolas",11843),("Finn",11805),("Justin",11799),
+("Tucker",11688),("Barrett",11675),("Felix",11654),("Messiah",11617),("Jesse",11600),
+("Miguel",11530),("Zayden",11327),("Alejandro",11274),("Beckham",11175),("Alex",11154)]
+SSA_GIRLS = [("Olivia",95853),("Emma",85652),("Charlotte",78055),("Amelia",76108),("Sophia",74758),
+("Mia",68154),("Isabella",67643),("Ava",63350),("Evelyn",55734),("Harper",47509),
+("Luna",46161),("Camila",45999),("Sofia",45288),("Eleanor",41966),("Elizabeth",41893),
+("Gianna",39710),("Scarlett",38284),("Violet",38031),("Ella",37920),("Emily",37622),
+("Chloe",37588),("Abigail",37379),("Aria",37059),("Penelope",37005),("Aurora",36888),
+("Hazel",36638),("Avery",36617),("Nora",36567),("Lily",35872),("Ellie",35725),
+("Mila",35670),("Layla",35046),("Eliana",33359),("Madison",32429),("Isla",32186),
+("Grace",31533),("Nova",31518),("Zoe",31129),("Lucy",29759),("Riley",29219),
+("Willow",28868),("Ivy",28572),("Emilia",28338),("Victoria",27560),("Stella",27117),
+("Naomi",26665),("Hannah",26230),("Zoey",26222),("Elena",26192),("Leah",25044),
+("Lillian",24902),("Valentina",24620),("Maya",24109),("Paisley",23546),("Delilah",23499),
+("Addison",22797),("Everly",21822),("Natalie",21590),("Genesis",21524),("Sophie",21329),
+("Sadie",21233),("Madelyn",21085),("Ruby",21013),("Josephine",20976),("Leilani",20964),
+("Claire",20945),("Alice",20743),("Kinsley",20182),("Audrey",19760),("Adeline",19006),
+("Kennedy",18779),("Autumn",18742),("Aaliyah",18666),("Lainey",18606),("Brooklyn",18458),
+("Emery",18408),("Eloise",18040),("Caroline",17842),("Anna",17726),("Quinn",17572),
+("Iris",17499),("Savannah",17482),("Hailey",17379),("Vivian",17340),("Clara",17277),
+("Aubrey",17235),("Bella",17107),("Gabriella",17092),("Jade",17024),("Madeline",16988),
+("Sarah",16944),("Cora",16879),("Maria",16862),("Allison",16860),("Liliana",16824),
+("Lydia",16662),("Natalia",16548),("Athena",16536),("Ariana",16532),("Serenity",16483),
+("Skylar",16436),("Ayla",16327),("Eden",16213),("Lyla",16195),("Melody",16013),
+("Maeve",15893),("Nevaeh",15381),("Raelynn",15183),("Eva",15135),("Daisy",15042),
+("Josie",14981),("Samantha",14737),("Rylee",14697),("Hadley",14395),("Parker",14334),
+("Julia",14329),("Millie",14235),("Eliza",14227),("Rose",14187),("Lucia",14117),
+("Piper",14037),("Brielle",13675),("Everleigh",13651),("Juniper",13644),("Alaia",13634),
+("Margaret",13477),("Melanie",13337),("Charlie",13321),("Amara",13101),("Remi",13097),
+("Peyton",13080),("Mary",12985),("Elliana",12831),("Arya",12786),("Cecilia",12773),
+("Adalynn",12500),("Sienna",12482),("Georgia",12370),("Esther",12290),("Isabelle",12160),
+("Alina",12138),("Catalina",11909),("Valerie",11875),("Magnolia",11815),("Emersyn",11709),
+("Summer",11673),("Ashley",11626),("Juliette",11487),("Sloane",11475),("Freya",11354),
+("Ximena",11294),("Kehlani",11283),("Emerson",11246),("Mackenzie",11221),("Valeria",11194),
+("Margot",11061),("Ember",10992),("Genevieve",10882),("Reagan",10872),("Isabel",10871),
+("Sage",10816),("Amaya",10744),("Blakely",10677),("Katherine",10675),("June",10606),
+("Anastasia",10592),("Reese",10386),("Kaylee",10385),("Amira",10336),("Arianna",10312),
+("Oakley",10227),("Brianna",10122),("Callie",10092),("Elsie",10081),("Ariella",10077),
+("Ailany",10053),("Oaklynn",10013),("Olive",10000),("Andrea",9995),("Jasmine",9952),
+("Alana",9922),("Rosalie",9907),("Bailey",9875),("Kylie",9866),("Alani",9825),
+("River",9808),("Ruth",9746),("Adalyn",9660),("Sara",9558),("Ada",9495),
+("Gemma",9428),("Alexandra",9421),("Molly",9221),("Norah",9203),("Faith",9090),
+("Hallie",8971),("Phoebe",8928),("Khloe",8894),("Evangeline",8812),("Lilah",8801)]
+# SSA Top 10 of 2025 (ssa.gov Popular Baby Names, read 7 Dec 2026)
+SSA_2025_BOYS = ["Liam","Noah","Oliver","Theodore","Henry","James","Elijah","Mateo","William","Lucas"]
+SSA_2025_GIRLS = ["Olivia","Charlotte","Emma","Amelia","Sophia","Mia","Isabella","Evelyn","Sofia","Eliana"]
+
+POP = {}
+for _lst, _g in ((SSA_BOYS, "M"), (SSA_GIRLS, "F")):
+    for _i, (_n, _c) in enumerate(_lst, 1):
+        POP.setdefault(slugify(_n), {})[_g] = (_i, _c)
+
+NAV = [("Search names", "/names/"), ("Biblical names", "/lists/biblical-names/"),
+       ("Trending (SSA)", "/lists/trending-names/"), ("Origins", "/origins/"), ("About", "/about/")]
+
+
+def esc(s):
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def head(title, desc, path, ld_extra="", noindex=False):
+    url = BASE + path
+    ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite",
+                     "name": BRAND, "url": BASE + "/",
+                     "potentialAction": {"@type": "SearchAction",
+                                         "target": BASE + "/names/?q={search_term_string}",
+                                         "query-input": "required name=search_term_string"}})
+    robots = '<meta name="robots" content="noindex, follow">' if noindex else ''
+    canon = '' if noindex else f'<link rel="canonical" href="{url}">'
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(desc)}">
+{robots}{canon}
+<meta name="google-site-verification" content="4cG-Xgdo_r61ClE7yeh8MrbAPYSqcxFUXi9z2Y-alfo">
+<meta name="msvalidate.01" content="1E87C6B7FD19545AFC1FB12AB9DDC39A">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{BRAND}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(desc)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{BASE}/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{esc(title)}">
+<meta name="twitter:description" content="{esc(desc)}">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="/assets/css/style.css">
+<script type="application/ld+json">{ld}</script>
+{ld_extra}
+</head>
+<body>
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="/"><span class="mark">N</span><span>Name<em>Nest</em></span></a>
+    <nav>{''.join(f'<a href="{h}">{t}</a>' for t, h in NAV)}</nav>
+  </div>
+</header>
+<main>
+<div class="ad-slot leader-slot" data-slot="page-top"></div>
+"""
+
+
+SISTERS = [
+    ("Nomes do Brasil", "N", "#009739", "https://nomes-brasil.pages.dev", "Significado dos nomes — the same name database in Portuguese, for Brazil"),
+    ("Whirlpop", "W", "#FF2E7E", "https://whirlpop.pages.dev", "Spin wheel & name picker — settle the final baby-name vote by spin"),
+    ("Datemint", "D", "#6d34e0", "https://datemint.pages.dev", "Age & date calculators — work out due dates, ages and day counts"),
+    ("WebMint", "W", "#25FB8E", "https://webmintpk.pages.dev", "All our free websites in one hub"),
+]
+
+
+def sisters():
+    cards = "".join(
+        f'<a class="sister-card" style="--sc:{c}" href="{u}">'
+        f'<span class="sister-mark">{m}</span><span class="sister-body"><strong>{n}</strong>'
+        f'<span>{d}</span></span><span class="sister-go">Open →</span></a>'
+        for n, m, c, u, d in SISTERS)
+    return f"""<section class="sisters">
+  <h2>Related sites</h2>
+  <div class="sister-grid">{cards}</div>
+</section>
+"""
+
+
+# ------------------------------------------------------------ fleet directory
+DIRECTORY = [('Study & Scholarships',
+  [('ScholarPath', 'https://web.scholarpath.workers.dev', 'Scholarships for Pakistani students'),
+   ('Scholarship Deadline Wire', 'https://scholarship-deadline-wire.pages.dev', 'Verified scholarship deadlines, dated'),
+   ('Meritwala', 'https://meritwala.pages.dev', 'MDCAT merit calculator'),
+   ('GradeHisab', 'https://gradehisab.pages.dev', 'GPA & CGPA calculator'),
+   ('Typing Test Hub', 'https://typingtesthub.pages.dev', 'Typing speed test & courses'),
+   ('FundsProof', 'https://fundsproof.pages.dev', 'Proof-of-funds calculator for visas')]),
+ ('Travel & Visas',
+  [('ETA Atlas', 'https://eta-atlas.pages.dev', 'ETA, ESTA & ETIAS checker'),
+   ('Arrival Atlas', 'https://arrival-atlas.pages.dev', 'Digital arrival forms guide'),
+   ('Travel Rules Wire', 'https://travel-rules-wire.pages.dev', 'Travel rules, dated changes'),
+   ('Descent Atlas', 'https://citizenship-atlas.pages.dev', 'Citizenship by descent checker'),
+   ('Work-Abroad Finder', 'https://work-abroad-finder.pages.dev', 'Work abroad by passport & age'),
+   ('UAE Fines Hub', 'https://uae-fines-hub.pages.dev', 'UAE fines & overstay costs'),
+   ('Gulf Settlement Wire', 'https://gulf-settlement-wire.pages.dev', 'Gulf gratuity & settlement rights'),
+   ('PaperChain', 'https://paperchain.pages.dev', 'Apostille & attestation chain builder'),
+   ('Family Rights Atlas', 'https://family-rights-atlas.pages.dev', 'Spouse & dependant rights abroad'),
+   ('CertRoute', 'https://certroute.pages.dev', 'Vaccine certificate checker'),
+   ('CanIPackIt', 'https://canipackit.pages.dev', 'Can I pack this food? Border checker')]),
+ ('Creator Tools',
+  [('CreatorFlow', 'https://creatorsflow-ai.pages.dev', 'Free tools for YouTubers'),
+   ('SubtitleFlow', 'https://subtitleflow-ai.pages.dev', 'Subtitle tools & converters'),
+   ('Creator Money Wire', 'https://creator-money-wire.pages.dev', 'YouTube pay & policy news'),
+   ('YT Earnings', 'https://yt-earnings.pages.dev', 'YouTube money calculator'),
+   ('PriceMyDeal', 'https://pricemydeal.pages.dev', 'Brand-deal price calculator'),
+   ('CutMint', 'https://cutmint.pages.dev', 'Auto video editor in your browser'),
+   ('SoundMint', 'https://soundmint-b7t.pages.dev', 'Beat maker & voice studio'),
+   ('ToonMint', 'https://toonmint.pages.dev', 'Cartoon & animation maker'),
+   ('PhotoMint', 'https://photomint.pages.dev', 'Photo editor & ID photos'),
+   ('GuestMint', 'https://guestmint.pages.dev', 'Record podcast guests remotely'),
+   ('ClipMint', 'https://clipmint-580.pages.dev', 'Shorts clipping & captions service')]),
+ ('Money & Pakistan Tools',
+  [('PakCalc', 'https://pakcalc.pages.dev', 'Pakistan income tax calculator'),
+   ('BijliHisab', 'https://bijlihisab.pages.dev', 'Electricity bill calculator'),
+   ('PhoneHisab', 'https://phonehisab.pages.dev', 'Mobile PTA tax calculator')]),
+ ('Everyday Tools',
+  [('Data File Workbench', 'https://datafileworkbench.pages.dev', 'Convert & clean data files'),
+   ('PDF Tools Hub', 'https://pdftoolshub.pages.dev', 'PDF tools in your browser'),
+   ('Image Tools Hub', 'https://imagetoolshub-38j.pages.dev', 'Image tools in your browser'),
+   ('Text Tools Hub', 'https://texttoolshub.pages.dev', 'Word counter & text tools'),
+   ('DraftMint', 'https://draftmint.pages.dev', 'Writing tools & word finder'),
+   ('Datemint', 'https://datemint.pages.dev', 'Age & date calculators'),
+   ('Qraftly', 'https://qraftly.pages.dev', 'QR code maker'),
+   ('PehchanPhoto', 'https://pehchanphoto.pages.dev', 'ID photo maker')]),
+ ('Fun & Entertainment',
+  [('Playpocket', 'https://playpocket.pages.dev', '200 free browser games'),
+   ('Dreamland', 'https://dreamlandhd.pages.dev', 'Free legal movies & anime'),
+   ('Dreamland Audio', 'https://dreamland-audio.pages.dev', 'Free audiobooks read aloud'),
+   ('AniMint', 'https://animint.pages.dev', 'Anime charts, seasons & manga'),
+   ('Anime Watch-Order Wire', 'https://anime-watch-order-wire.pages.dev', 'Anime watch orders & filler skips'),
+   ('Whirlpop', 'https://whirlpop.pages.dev', 'Spin wheel & name picker'),
+   ('PartyMint', 'https://partymint.pages.dev', 'Multiplayer party games on phones')]),
+ ('Names & Meanings',
+  [('Nomes do Brasil', 'https://nomes-brasil.pages.dev', 'Significado dos nomes — baby name meanings in Portuguese')]),
+ ('Hub', [('WebMint', 'https://webmintpk.pages.dev', 'All our sites in one hub')])]
+
+
+def directory():
+    groups = ""
+    for gname, entries in DIRECTORY:
+        links = "".join(
+            f'<li><a href="{u}"><strong>{esc(n)}</strong> — {esc(l)}</a></li>'
+            for n, u, l in entries)
+        groups += f'<div class="fleet-group"><h3>{esc(gname)}</h3><ul>{links}</ul></div>'
+    return ('<section class="fleet-dir" id="all-our-websites">\n'
+            '  <h2>All our websites</h2>\n'
+            '  <p class="small">Every free tool and guide in the WebMint fleet — one family, no sign-ups.</p>\n'
+            f'  <div class="fleet-grid">{groups}</div>\n'
+            '</section>\n')
+
+
+DISCLAIMER = ("Meanings follow the established etymology in standard name references "
+              "(Behind the Name and classic onomastic dictionaries). Where scholars "
+              "debate a name's origin, the page says so — no meaning is invented. "
+              "NameNest publishes meanings and origins only: no lucky numbers, "
+              "no numerology, no fortune-telling.")
+
+
+def foot(with_directory=False):
+    return f"""<div class="ad-slot" data-slot="page-bottom"></div>
+</main>
+{sisters()}
+{ directory() if with_directory else ''}
+<footer class="site-foot">
+  <div class="foot-in">
+  <p><strong>{BRAND}</strong> — the meaning, origin and pronunciation of {len(NAMES)} baby names. Checked {CHECKED}.</p>
+  <p class="small">{DISCLAIMER}</p>
+  <p class="small"><a href="/about/">About</a> · <a href="/privacy/">Privacy</a> · <a href="/#all-our-websites">All our websites</a></p>
+  </div>
+</footer>
+<script src="/assets/js/ads.js" defer></script>
+</body>
+</html>
+"""
+
+
+def breadcrumb_ld(items):
+    data = {"@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": BASE + p}
+                                for i, (n, p) in enumerate(items)]}
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False) + '</script>'
+
+
+def page(title, desc, path, body, ld_extra="", scripts=""):
+    html = head(title, desc, path, ld_extra) + body + foot(with_directory=(path == "/"))
+    if scripts:
+        html = html.replace("</body>", scripts + "\n</body>")
+    return html
+
+
+def g_word(g):
+    return {"M": "Boy", "F": "Girl", "U": "Unisex"}[g]
+
+
+def g_phrase(g):
+    return {"M": "a boy's name", "F": "a girl's name", "U": "a unisex name (used for boys and girls)"}[g]
+
+
+def name_card(e):
+    return (f'<a class="card" href="/names/{e["slug"]}/">'
+            f'<span><span class="tag">{esc(e["origin"])}</span><span class="tag plain">{g_word(e["gender"])}</span></span>'
+            f'<span class="card-title">{esc(e["name"])}</span>'
+            f'<span class="card-ex">{esc(e["meaning"][:130])}…</span>'
+            f'<span class="card-go">See meaning →</span></a>')
+
+
+def similar_names(e, limit=8):
+    same_origin = [x for x in NAMES if x["slug"] != e["slug"] and x["origin"] == e["origin"] and x["gender"] == e["gender"]]
+    same_letter = [x for x in NAMES if x["slug"] != e["slug"] and x["slug"][0] == e["slug"][0]
+                   and x["gender"] == e["gender"] and x not in same_origin]
+    var_slugs = {v["slug"] for v in e["variant_links"]}
+    pool = [x for x in same_origin if x["slug"] not in var_slugs][:4] + \
+           [x for x in same_letter if x["slug"] not in var_slugs][:4]
+    return pool[:limit]
+
+
+def pop_facts(e):
+    """SSA popularity facts for the fact grid + body, as (rank_label, count) list."""
+    pop = POP.get(e["slug"], {})
+    out = []
+    for g in ("M", "F"):
+        if g in pop:
+            rank, count = pop[g]
+            out.append((g, rank, count))
+    return out
+
+
+PAGES = {}
+
+
+def search_box(placeholder="e.g. Olivia, Liam, Amara…"):
+    return f"""<form class="searchbox" action="/names/" method="get" role="search">
+  <label for="q">Search a name</label>
+  <div class="searchrow">
+    <input id="q" name="q" type="search" autocomplete="off" placeholder="{placeholder}">
+    <button type="submit">Search</button>
+  </div>
+  <div id="search-results" class="search-results" aria-live="polite"></div>
+</form>"""
+
+
+def rank_rows(rank_names, gender):
+    src = SSA_BOYS if gender == "M" else SSA_GIRLS
+    counts = dict(src)
+    rows = ""
+    for i, n in enumerate(rank_names, 1):
+        e = BY_SLUG.get(slugify(n))
+        link = f'<a href="/names/{e["slug"]}/">{esc(n)}</a>' if e else esc(n)
+        sig = f' — {esc(e["meaning"][:80])}…' if e else ""
+        rows += f'<li><strong>#{i} {link}</strong>{sig}</li>'
+    return f'<ol class="rank">{rows}</ol>'
+
+
+# ------------------------------------------------------------------ home
+biblical = [e for e in NAMES if "biblical" in e["tags"]]
+classic = [e for e in NAMES if "classic" in e["tags"]]
+nature = [e for e in NAMES if "nature" in e["tags"]]
+short = [e for e in NAMES if len(e["name"].replace(" ", "")) <= 4]
+top25_f = [BY_SLUG[slugify(n)] for n, _ in SSA_GIRLS[:25] if slugify(n) in BY_SLUG]
+top25_m = [BY_SLUG[slugify(n)] for n, _ in SSA_BOYS[:25] if slugify(n) in BY_SLUG]
+
+FAQ_ITEMS = [
+    ("What does NameNest give me that other name sites don't?",
+     "Two things: honesty and focus. Every meaning here is real etymology from standard name references — where scholars debate an origin, we say so instead of inventing a pretty story. And we publish meanings and origins only: no lucky numbers, no numerology charts, no fortune-telling dressed up as name advice."),
+    ("Where does the popularity data come from?",
+     "The US Social Security Administration (SSA), which publishes the names given to American babies from Social Security card applications. Our trending pages use the SSA's official rankings for 2020–2025 and its Top 10 of 2025, with the source cited on the page."),
+    ("Why do some names show two origins or a debate?",
+     "Because names travel. A name like Maya has genuine roots in Sanskrit, Greek and Hebrew at once, and some famous names (Arthur, Evelyn) have origins scholars still argue about. We show the debate rather than pretend certainty."),
+    ("How do I search by meaning?",
+     "Open the Search names page and use the “meaning keyword” box: type a word like light, strong, gift, peace or star and the list filters to names whose meanings contain it."),
+]
+FAQ_LD = ('<script type="application/ld+json">' + json.dumps({
+    "@context": "https://schema.org", "@type": "FAQPage",
+    "mainEntity": [{"@type": "Question", "name": q,
+                    "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ_ITEMS]}, ensure_ascii=False) + '</script>')
+FAQ_HTML = "<section>\n  <h2>Frequently asked questions</h2>\n" + "".join(
+    f"  <h3>{esc(q)}</h3>\n  <p>{esc(a)}</p>\n" for q, a in FAQ_ITEMS) + "</section>"
+
+PAGES["index.html"] = page(
+    "Baby Name Meanings — origin, pronunciation & popularity | NameNest",
+    f"Discover the meaning of {len(NAMES)} baby names: real etymology, origin, pronunciation, variants and US popularity from Social Security data. Meanings and origins only — no lucky numbers, no numerology.",
+    "/", f"""
+<section class="hero">
+  <span class="kicker">{len(NAMES)} names · {len(ORIGINS)} origins · SSA data</span>
+  <h1>Baby name <span class="hl">meanings</span></h1>
+  <p class="lede">Type a name and learn, in seconds, what it really means, where it comes from, how to say it — and how many American babies were given it last year. Real etymology only: no invented meanings, no lucky numbers, no numerology.</p>
+  {search_box()}
+  <p class="small">Try: <a href="/names/olivia/">Olivia</a> · <a href="/names/liam/">Liam</a> · <a href="/names/theodore/">Theodore</a> · <a href="/names/freya/">Freya</a> · <a href="/names/amara/">Amara</a></p>
+</section>
+<section>
+  <h2>Top 10 names of 2025 (US)</h2>
+  <p>The newest official ranking from the US Social Security Administration. Tap any name for its meaning.</p>
+  <h3>Girls</h3>
+  {rank_rows(SSA_2025_GIRLS, "F")}
+  <h3>Boys</h3>
+  {rank_rows(SSA_2025_BOYS, "M")}
+  <p><a href="/lists/trending-names/">Full trending list — the top names of the 2020s so far →</a></p>
+</section>
+<section>
+  <h2>Most popular girls' names</h2>
+  <div class="cards">
+    {''.join(name_card(e) for e in top25_f[:8])}
+  </div>
+</section>
+<section>
+  <h2>Most popular boys' names</h2>
+  <div class="cards">
+    {''.join(name_card(e) for e in top25_m[:8])}
+  </div>
+</section>
+<section>
+  <h2>Lists for choosing a name</h2>
+  <div class="cards">
+    <a class="card" href="/lists/biblical-names/"><span class="card-title">Biblical names</span><span class="card-ex">{len(biblical)} names from the Bible, from Aaron to Zipporah, each with its meaning and story.</span><span class="card-go">See the list →</span></a>
+    <a class="card" href="/lists/short-names/"><span class="card-title">Short names</span><span class="card-ex">{len(short)} names of four letters or fewer — short, strong and easy to spell: Liam, Isla, Ezra, Nora…</span><span class="card-go">See the list →</span></a>
+    <a class="card" href="/lists/classic-names/"><span class="card-title">Classic names</span><span class="card-ex">{len(classic)} timeless names that never date: Elizabeth, James, Charlotte, William…</span><span class="card-go">See the list →</span></a>
+    <a class="card" href="/lists/nature-names/"><span class="card-title">Nature names</span><span class="card-ex">{len(nature)} names from the natural world: rivers, trees, flowers, stars and seasons.</span><span class="card-go">See the list →</span></a>
+    <a class="card" href="/lists/girl-names/"><span class="card-title">Girl names A–Z</span><span class="card-ex">Every girl's name in the database, with meaning, origin and pronunciation.</span><span class="card-go">See the list →</span></a>
+    <a class="card" href="/lists/boy-names/"><span class="card-title">Boy names A–Z</span><span class="card-ex">Every boy's name in the database, with meaning, origin and pronunciation.</span><span class="card-go">See the list →</span></a>
+  </div>
+</section>
+<section>
+  <h2>Browse A to Z</h2>
+  <p class="az">{' · '.join(f'<a href="/letter/{l.lower()}/">{l}</a>' for l in LETTERS)}</p>
+</section>
+{FAQ_HTML}
+""", FAQ_LD, scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/app.js" defer></script>')
+
+# ------------------------------------------------------------------ name page
+for e in NAMES:
+    letter = e["slug"][0].upper()
+    variants_html = ""
+    if e["variants"]:
+        chips = []
+        for v in e["variants"]:
+            vs = slugify(v)
+            if vs in BY_SLUG and vs != e["slug"]:
+                chips.append(f'<a class="tag" href="/names/{vs}/">{esc(v)}</a>')
+            else:
+                chips.append(f'<span class="tag plain">{esc(v)}</span>')
+        variants_html = f'<h2>Variants &amp; spellings</h2><p>{" ".join(chips)}</p>'
+    famous_html = f'<h2>Famous bearers</h2><p>{esc(e["famous"])}</p>' if e["famous"] else ""
+    sims = similar_names(e)
+    sims_html = ""
+    if sims:
+        sims_html = ('<h2>Similar names</h2><div class="cards">' +
+                     "".join(name_card(x) for x in sims) + "</div>")
+    biblical_note = '<p><span class="tag">Biblical name</span></p>' if "biblical" in e["tags"] else ""
+    pops = pop_facts(e)
+    pop_fact = ""
+    pop_body = ""
+    if pops:
+        g0, r0, c0 = pops[0]
+        pop_fact = (f'<div class="fact"><div class="f-label">US popularity</div>'
+                    f'<div class="f-value">#{r0} for {"boys" if g0 == "M" else "girls"}, 2020–2025</div></div>')
+        lines = []
+        for g, r, c in pops:
+            lines.append(f'#{r} for {"boys" if g == "M" else "girls"} — {c:,} American babies were named '
+                         f'{esc(e["name"])} between 2020 and 2025.')
+        pop_body = ('<h2>How popular is ' + esc(e["name"]) + '?</h2><p>' + " ".join(lines) +
+                    ' Source: US Social Security Administration baby-name data (top names of 2020–2025).</p>')
+    gq = {"M": ("Is " + e["name"] + " a boy's or girl's name?",
+                e["name"] + " is a boy's name."),
+          "F": ("Is " + e["name"] + " a boy's or girl's name?",
+                e["name"] + " is a girl's name."),
+          "U": ("Is " + e["name"] + " a boy's or girl's name?",
+                e["name"] + " is a unisex name, used for both boys and girls.")}[e["gender"]]
+    faq = [
+        (f"What does the name {e['name']} mean?",
+         f"{e['name']} means {e['meaning']}. It is {g_phrase(e['gender'])} of {e['origin']} origin."),
+        gq,
+        (f"How do you pronounce {e['name']}?",
+         f"{e['name']} is pronounced {e['pron']} (capital letters show the stressed syllable)."),
+        (f"What origin is the name {e['name']}?",
+         f"{e['name']} is of {e['origin']} origin. " + (e["meaning"][0].upper() + e["meaning"][1:] if e["meaning"] else "")),
+    ]
+    faq_ld = ('<script type="application/ld+json">' + json.dumps({
+        "@context": "https://schema.org", "@type": "FAQPage",
+        "mainEntity": [{"@type": "Question", "name": q,
+                        "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}, ensure_ascii=False) + '</script>')
+    article_ld = ('<script type="application/ld+json">' + json.dumps({
+        "@context": "https://schema.org", "@type": "Article",
+        "headline": f"{e['name']} name meaning",
+        "description": e["meaning"],
+        "mainEntityOfPage": BASE + f"/names/{e['slug']}/"}, ensure_ascii=False) + '</script>')
+    crumb = breadcrumb_ld([(BRAND, "/"), ("Names", "/names/"),
+                           (f"Names with {letter}", f"/letter/{letter.lower()}/"),
+                           (e["name"], f"/names/{e['slug']}/")])
+    body = f"""
+<nav class="crumbs"><a href="/">Home</a> › <a href="/names/">Names</a> › <a href="/letter/{letter.lower()}/">Names with {letter}</a> › <strong>{esc(e['name'])}</strong></nav>
+<section class="hero">
+  <span class="kicker">Name meaning</span>
+  <h1>{esc(e['name'])}</h1>
+  {biblical_note}
+  <p class="lede">{esc(e['meaning'])}</p>
+</section>
+<div class="fact-grid">
+  <div class="fact"><div class="f-label">Meaning</div><div class="f-value">{esc(e['meaning'].split('—')[0].split(';')[0][:90])}</div></div>
+  <div class="fact"><div class="f-label">Origin</div><div class="f-value"><a href="/origin/{slugify(e['origin'])}/">{esc(e['origin'])}</a></div></div>
+  <div class="fact"><div class="f-label">Gender</div><div class="f-value">{g_word(e['gender'])}</div></div>
+  <div class="fact"><div class="f-label">Pronunciation</div><div class="f-value">{esc(e['pron'])}</div></div>
+  {pop_fact}
+  <div class="fact"><div class="f-label">Letters</div><div class="f-value">{len(e['name'].replace(' ', ''))} letters · starts with {letter}</div></div>
+</div>
+<section>
+  <h2>The meaning of {esc(e['name'])}</h2>
+  <p>{esc(e['name'])} is {g_phrase(e['gender'])} of {esc(e['origin'])} origin that means {esc(e['meaning'])}. It is one of the {len(NAMES)} names in our database — every one checked against standard name references, with debated origins stated openly.</p>
+  {pop_body}
+  {variants_html}
+  {famous_html}
+</section>
+<section>
+  <h2>Questions about {esc(e['name'])}</h2>
+  {''.join(f'<h3>{esc(q)}</h3><p>{esc(a)}</p>' for q, a in faq)}
+</section>
+{sims_html}
+"""
+    PAGES[f"names/{e['slug']}/index.html"] = page(
+        f"{e['name']} name meaning — origin, pronunciation & popularity",
+        f"{e['name']}: {e['meaning']}. {e['origin']} origin, {g_phrase(e['gender'])}. Pronounced {e['pron']}. See variants and similar names.",
+        f"/names/{e['slug']}/", body, faq_ld + article_ld + crumb)
+
+# ------------------------------------------------------------------ search / browse
+PAGES["names/index.html"] = page(
+    "Search baby names — all names A to Z | NameNest",
+    f"Search {len(NAMES)} baby names by name, gender, origin, first letter or meaning keyword. Instant results, with meaning, origin and pronunciation for every name.",
+    "/names/", f"""
+<section class="hero">
+  <span class="kicker">Full database · {len(NAMES)} names</span>
+  <h1>Search <span class="hl">names</span></h1>
+  <p class="lede">Search by name, or filter by gender, origin and first letter. You can also search by <strong>meaning</strong> — type a word like “light”, “strong” or “gift” in the meaning box.</p>
+  {search_box()}
+  <div class="filters">
+    <label>Gender
+      <select id="f-gender"><option value="">All</option><option value="F">Girls</option><option value="M">Boys</option><option value="U">Unisex</option></select></label>
+    <label>Origin
+      <select id="f-origin"><option value="">All</option>{''.join(f'<option value="{esc(o)}">{esc(o)}</option>' for o in ORIGINS)}</select></label>
+    <label>Letter
+      <select id="f-letter"><option value="">All</option>{''.join(f'<option value="{l}">{l}</option>' for l in LETTERS)}</select></label>
+    <label>Meaning keyword
+      <input id="f-meaning" type="search" autocomplete="off" placeholder="e.g. light, strong, gift"></label>
+  </div>
+  <p id="filter-count" class="small"></p>
+  <div id="filter-results" class="cards"></div>
+</section>
+<section>
+  <h2>All names A to Z</h2>
+  <p class="az">{' · '.join(f'<a href="/letter/{l.lower()}/">{l}</a>' for l in LETTERS)}</p>
+</section>
+""", breadcrumb_ld([(BRAND, "/"), ("Search names", "/names/")]),
+    scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/app.js" defer></script>')
+
+# ------------------------------------------------------------------ letters
+for L in LETTERS:
+    group = [e for e in NAMES if e["slug"][0].upper() == L]
+    PAGES[f"letter/{L.lower()}/index.html"] = page(
+        f"Baby names with {L} — meanings | NameNest",
+        f"{len(group)} baby names starting with the letter {L}, with the meaning, origin and pronunciation of each.",
+        f"/letter/{L.lower()}/", f"""
+<section class="hero">
+  <span class="kicker">Letter {L} · {len(group)} names</span>
+  <h1>Names with <span class="hl">{L}</span></h1>
+  <p class="lede">Every name in the database starting with the letter {L} — tap a name for its full meaning.</p>
+</section>
+<div class="cards">{''.join(name_card(e) for e in group)}</div>
+<section><h2>Other letters</h2>
+<p class="az">{' · '.join(f'<a href="/letter/{l.lower()}/">{l}</a>' for l in LETTERS)}</p></section>
+""", breadcrumb_ld([(BRAND, "/"), (f"Names with {L}", f"/letter/{L.lower()}/")]))
+
+# ------------------------------------------------------------------ origins
+origin_groups = {o: [e for e in NAMES if e["origin"] == o] for o in ORIGINS}
+PAGES["origins/index.html"] = page(
+    "Baby names by origin — Hebrew, Greek, Latin, Irish and more | NameNest",
+    "Browse baby names by origin: Hebrew, Greek, Latin, Germanic, Irish, Spanish, Arabic, Sanskrit and many more.",
+    "/origins/", f"""
+<section class="hero">
+  <span class="kicker">{len(ORIGINS)} origins</span>
+  <h1>Names by <span class="hl">origin</span></h1>
+  <p class="lede">Every name was born in a language. Pick an origin and explore the names that come from it.</p>
+</section>
+<div class="cards">
+{''.join(f'<a class="card" href="/origin/{slugify(o)}/"><span class="card-title">{esc(o)} names</span><span class="card-ex">{len(g)} names in the database — e.g. {", ".join(esc(x["name"]) for x in g[:4])}.</span><span class="card-go">Explore →</span></a>' for o, g in sorted(origin_groups.items(), key=lambda kv: -len(kv[1])))}
+</div>
+""", breadcrumb_ld([(BRAND, "/"), ("Origins", "/origins/")]))
+for o, g in origin_groups.items():
+    PAGES[f"origin/{slugify(o)}/index.html"] = page(
+        f"{o} baby names — meanings | NameNest",
+        f"{len(g)} baby names of {o} origin, with meaning, gender and pronunciation.",
+        f"/origin/{slugify(o)}/", f"""
+<section class="hero">
+  <span class="kicker">{esc(o)} origin · {len(g)} names</span>
+  <h1><span class="hl">{esc(o)}</span> names</h1>
+  <p class="lede">Every name in the database of {esc(o)} origin — tap a name for its full meaning, pronunciation and similar names.</p>
+</section>
+<div class="cards">{''.join(name_card(e) for e in g)}</div>
+""", breadcrumb_ld([(BRAND, "/"), ("Origins", "/origins/"), (f"{o} names", f"/origin/{slugify(o)}/")]))
+
+# ------------------------------------------------------------------ lists
+def list_page(slug, title, desc, kicker, lede, group, extra=""):
+    items_ld = ('<script type="application/ld+json">' + json.dumps({
+        "@context": "https://schema.org", "@type": "ItemList",
+        "itemListElement": [{"@type": "ListItem", "position": i + 1,
+                             "url": BASE + f"/names/{e['slug']}/", "name": e["name"]}
+                            for i, e in enumerate(group)]}, ensure_ascii=False) + '</script>')
+    return page(title, desc, f"/lists/{slug}/", f"""
+<section class="hero">
+  <span class="kicker">{kicker}</span>
+  <h1>{esc(title.split(' — ')[0].split(' | ')[0])}</h1>
+  <p class="lede">{lede}</p>
+</section>
+{extra}
+<div class="cards">{''.join(name_card(e) for e in group)}</div>
+""", items_ld + breadcrumb_ld([(BRAND, "/"), (title.split(' — ')[0], f"/lists/{slug}/")]))
+
+PAGES["lists/biblical-names/index.html"] = list_page(
+    "biblical-names",
+    "Biblical baby names — meanings & stories | NameNest",
+    f"{len(biblical)} names from the Bible, with the meaning in Hebrew or Greek and the story of each bearer.",
+    f"{len(biblical)} names from the Bible",
+    "Names that appear in the Bible — patriarchs, prophets, kings, apostles and the women of the biblical story — each with its meaning in the original language and its story.",
+    biblical)
+PAGES["lists/short-names/index.html"] = list_page(
+    "short-names",
+    "Short baby names — 4 letters or fewer, with meanings | NameNest",
+    f"{len(short)} short baby names (four letters or fewer) with meaning and origin: punchy, modern and easy to spell.",
+    f"{len(short)} names of 4 letters or fewer",
+    "Short names are at the top of the charts: they are easy to say, easy to spell, and they pair well with long surnames. Here is every short name in our database, with its meaning.",
+    short)
+PAGES["lists/classic-names/index.html"] = list_page(
+    "classic-names",
+    "Classic baby names — timeless names with meanings | NameNest",
+    f"{len(classic)} classic, timeless baby names with meaning and origin — names that have been loved for centuries.",
+    f"{len(classic)} timeless names",
+    "Classic names never go out of fashion — they were given to kings, queens, saints and grandparents, and they still sound right on a baby today.",
+    classic)
+PAGES["lists/nature-names/index.html"] = list_page(
+    "nature-names",
+    "Nature baby names — names from the natural world | NameNest",
+    f"{len(nature)} nature baby names: flowers, trees, rivers, animals, seasons and stars, each with its meaning.",
+    f"{len(nature)} names from nature",
+    "Names drawn from the natural world — flowers and trees, rivers and seas, birds, seasons and the night sky.",
+    nature)
+
+girls = [e for e in NAMES if e["gender"] == "F"]
+boys = [e for e in NAMES if e["gender"] == "M"]
+PAGES["lists/girl-names/index.html"] = list_page(
+    "girl-names",
+    "Girl names A–Z — all girl baby names with meanings | NameNest",
+    f"All {len(girls)} girl names in the database, A to Z, with meaning, origin and pronunciation.",
+    f"{len(girls)} girl names",
+    "Every girl's name in the database, in alphabetical order — from biblical classics to the names topping the US charts.",
+    girls)
+PAGES["lists/boy-names/index.html"] = list_page(
+    "boy-names",
+    "Boy names A–Z — all boy baby names with meanings | NameNest",
+    f"All {len(boys)} boy names in the database, A to Z, with meaning, origin and pronunciation.",
+    f"{len(boys)} boy names",
+    "Every boy's name in the database, in alphabetical order — from patriarchs and kings to the names topping the US charts.",
+    boys)
+
+trend_extra = f"""
+<section>
+  <h2>Top 10 of 2025 — girls</h2>
+  {rank_rows(SSA_2025_GIRLS, "F")}
+  <h2>Top 10 of 2025 — boys</h2>
+  {rank_rows(SSA_2025_BOYS, "M")}
+  <div class="note-box">
+    <h3 style="margin-top:0">Where these numbers come from</h3>
+    <p>Both rankings are official US data. The Top 10 lists are the Social Security Administration's “Top Names of 2025”. The full lists below are the SSA's ranking of the most popular names of the 2020s so far (births 2020–2025), read from ssa.gov on {CHECKED}. Counts are real registrations — no estimates.</p>
+  </div>
+</section>
+"""
+trend_group = []
+for n, _ in SSA_GIRLS[:50] + SSA_BOYS[:50]:
+    e = BY_SLUG.get(slugify(n))
+    if e and e not in trend_group:
+        trend_group.append(e)
+PAGES["lists/trending-names/index.html"] = list_page(
+    "trending-names",
+    "Trending baby names — most popular US names (SSA data) | NameNest",
+    "The most popular baby names in the United States right now: the SSA Top 10 of 2025 and the top names of the 2020s, with the meaning of every name.",
+    "Official US data · Social Security Administration",
+    "These are the names America is actually choosing — the official Social Security rankings, not guesses. Tap any name for its meaning, origin and pronunciation.",
+    trend_group, extra=trend_extra)
+
+# ------------------------------------------------------------------ about / privacy / 404
+PAGES["about/index.html"] = page(
+    "About NameNest — how we research baby name meanings",
+    "How NameNest researches and checks the meaning, origin and pronunciation of every name — and our promise: meanings and origins only, no numerology.",
+    "/about/", f"""
+<section class="hero">
+  <span class="kicker">About</span>
+  <h1>How <span class="hl">NameNest</span> works</h1>
+  <p class="lede">An English baby-name meanings site built to be fast on a phone and honest in its content — the English sister of our Portuguese site, Nomes do Brasil.</p>
+</section>
+<section>
+  <h2>Our rules</h2>
+  <ul class="notes">
+    <li><strong>Real etymology.</strong> Every meaning follows standard name references (Behind the Name and classic onomastic dictionaries). If scholars debate an origin, the page presents the debate — we never invent a meaning.</li>
+    <li><strong>One page per name.</strong> Spelling variants (Sophia/Sofia, Lucas/Luke) live as variants inside the main page — no duplicate pages to inflate the site.</li>
+    <li><strong>Famous bearers only when verifiable.</strong> We name a bearer only when it is a public, checkable fact (biblical figures, historical figures, royalty).</li>
+    <li><strong>Real popularity data.</strong> Rankings come from the US Social Security Administration's published baby-name data, cited on the page.</li>
+    <li><strong>Meanings and origins only — no fortune-telling.</strong> Many name sites attach a “lucky number”, a numerology chart or a lucky colour to every name. We deliberately do not: that is fortune-telling, not etymology. A name's meaning is its history in a language — that is what we publish.</li>
+    <li><strong>Fast and light.</strong> No sign-up, no app, no clutter: search, find, done.</li>
+  </ul>
+  <p>The database currently holds <strong>{len(NAMES)} names</strong> from {len(ORIGINS)} origins — and grows name by name, with checking. Checked {CHECKED}.</p>
+</section>
+""", breadcrumb_ld([(BRAND, "/"), ("About", "/about/")]))
+
+PAGES["privacy/index.html"] = page(
+    "Privacy — NameNest",
+    "NameNest privacy policy: what we collect (almost nothing), search and advertising.",
+    "/privacy/", f"""
+<section class="hero">
+  <span class="kicker">Privacy</span>
+  <h1>Privacy <span class="hl">policy</span></h1>
+</section>
+<section>
+  <h2>The basics</h2>
+  <ul class="notes">
+    <li>NameNest has <strong>no sign-up</strong> and never asks for your name, email or phone number.</li>
+    <li>Name search runs <strong>in your own browser</strong>: what you type is not sent to us.</li>
+    <li>We use anonymous visit statistics (which pages are opened) to decide which names to add next.</li>
+    <li>When advertising is switched on, ads will be served by the ad network (Adsterra), which may use its own cookies under its own policy. Ad slots on the site stay empty until then.</li>
+    <li>Links to our other free websites lead to pages with their own policies.</li>
+  </ul>
+  <p class="small">Page checked {CHECKED}.</p>
+</section>
+""", breadcrumb_ld([(BRAND, "/"), ("Privacy", "/privacy/")]))
+
+PAGES["404.html"] = head(
+    "Page not found — NameNest",
+    "That page doesn't exist. Search a name to see its meaning.",
+    "/404.html", noindex=True) + f"""
+<section class="hero">
+  <span class="kicker">Error 404</span>
+  <h1>That name isn't <span class="hl">here</span></h1>
+  <p class="lede">The page you are looking for doesn't exist — but the name probably does. Try the search:</p>
+  {search_box()}
+  <p><a class="btn" href="/names/">See all {len(NAMES)} names</a></p>
+</section>
+""" + foot() + '<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/app.js" defer></script>'
+
+
+# ------------------------------------------------------------------ output
+def write(path, content):
+    full = os.path.join(ROOT, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w", encoding="utf-8") as f:
+        f.write(content)
+
+
+def main():
+    for path, html in PAGES.items():
+        write(path, html)
+    idx = [{"n": e["name"], "s": e["slug"], "g": e["gender"], "o": e["origin"],
+            "m": e["meaning"], "v": [norm(v) for v in e["variants"]]} for e in NAMES]
+    write("assets/js/search-index.js",
+          "window.NAMES_INDEX = " + json.dumps(idx, ensure_ascii=False) + ";\n")
+    urls = ["/", "/names/", "/origins/", "/about/", "/privacy/",
+            "/lists/biblical-names/", "/lists/short-names/", "/lists/classic-names/",
+            "/lists/nature-names/", "/lists/trending-names/", "/lists/girl-names/",
+            "/lists/boy-names/"]
+    urls += [f"/letter/{l.lower()}/" for l in LETTERS]
+    urls += [f"/origin/{slugify(o)}/" for o in ORIGINS]
+    urls += [f"/names/{e['slug']}/" for e in NAMES]
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    sm += [f"<url><loc>{BASE}{u}</loc></url>" for u in urls]
+    sm.append("</urlset>")
+    write("sitemap.xml", "\n".join(sm) + "\n")
+    write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n")
+    write("site.webmanifest", json.dumps({
+        "name": BRAND, "short_name": BRAND, "start_url": "/", "display": "standalone",
+        "background_color": "#ffffff", "theme_color": ACCENT,
+        "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                  {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, indent=1))
+    print(f"OK: {len(PAGES)} pages · {len(NAMES)} names · {len(ORIGINS)} origins · sitemap {len(urls)} URLs")
+
+
+if __name__ == "__main__":
+    main()
