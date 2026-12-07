@@ -204,6 +204,9 @@ def head(title, desc, path, ld_extra="", noindex=False):
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/assets/css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">{ld}</script>
 {ld_extra}
 </head>
@@ -234,7 +237,8 @@ def sisters():
         f'<span>{d}</span></span><span class="sister-go">Open →</span></a>'
         for n, m, c, u, d in SISTERS)
     return f"""<section class="sisters">
-  <h2>Related sites</h2>
+  <span class="eyebrow">Keep exploring</span>
+  <h2 style="margin-top:0">Related sites</h2>
   <div class="sister-grid">{cards}</div>
 </section>
 """
@@ -306,7 +310,8 @@ def directory():
             for n, u, l in entries)
         groups += f'<div class="fleet-group"><h3>{esc(gname)}</h3><ul>{links}</ul></div>'
     return ('<section class="fleet-dir" id="all-our-websites">\n'
-            '  <h2>All our websites</h2>\n'
+            '  <span class="eyebrow">The WebMint fleet</span>\n'
+            '  <h2 style="margin-top:0">All our websites</h2>\n'
             '  <p class="small">Every free tool and guide in the WebMint fleet — one family, no sign-ups.</p>\n'
             f'  <div class="fleet-grid">{groups}</div>\n'
             '</section>\n')
@@ -362,8 +367,8 @@ def g_phrase(g):
 
 def name_card(e):
     return (f'<a class="card" href="/names/{e["slug"]}/">'
-            f'<span><span class="tag">{esc(e["origin"])}</span><span class="tag plain">{g_word(e["gender"])}</span></span>'
             f'<span class="card-title">{esc(e["name"])}</span>'
+            f'<span><span class="tag">{esc(e["origin"])}</span><span class="tag plain">{g_word(e["gender"])}</span></span>'
             f'<span class="card-ex">{esc(e["meaning"][:130])}…</span>'
             f'<span class="card-go">See meaning →</span></a>')
 
@@ -448,25 +453,61 @@ FAQ_LD = ('<script type="application/ld+json">' + json.dumps({
     "@context": "https://schema.org", "@type": "FAQPage",
     "mainEntity": [{"@type": "Question", "name": q,
                     "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ_ITEMS]}, ensure_ascii=False) + '</script>')
-FAQ_HTML = "<section>\n  <h2>Frequently asked questions</h2>\n" + "".join(
+FAQ_HTML = "<section class=\"band\">\n  <span class=\"eyebrow\">Good to know</span>\n  <h2>Frequently asked questions</h2>\n" + "".join(
     f"  <h3>{esc(q)}</h3>\n  <p>{esc(a)}</p>\n" for q, a in FAQ_ITEMS) + "</section>"
+
+# Hero product visual: a real name card built from the data itself —
+# the #1 girls' name of 2025 (SSA), with its real meaning, origin,
+# pronunciation and published SSA line. Nothing invented.
+_show = BY_SLUG[slugify(SSA_2025_GIRLS[0])]
+_show_rank = SSA_2025_GIRLS.index(_show["name"]) + 1
+SHOWCASE = f"""
+    <aside class="showcase" aria-label="Example name card: {esc(_show['name'])}">
+      <span class="eyebrow">A real name card · #{_show_rank} for girls in the US, 2025</span>
+      <div class="showcase-name">{esc(_show['name'])}</div>
+      <p class="showcase-meaning">{esc(_show['meaning'])}</p>
+      <div class="showcase-meta"><span class="tag">{esc(_show['origin'])}</span><span class="tag plain">{g_word(_show['gender'])}</span><span class="tag plain">{esc(_show['pron'])}</span></div>
+      <p class="showcase-pop"><strong>US popularity:</strong> {esc(pop_text(_show))}.</p>
+      <a class="btn" href="/names/{_show['slug']}/">See {esc(_show['name'])}'s full page →</a>
+    </aside>"""
+
+CLOSING = f"""
+<section class="closing band bleed">
+  <span class="eyebrow eyebrow-light">NameNest</span>
+  <h2>Find a name you love — and know what it really means.</h2>
+  <p>Search {len(NAMES)} names with real etymology, real pronunciation and real US popularity data — free, with no sign-up.</p>
+  <p><a class="btn light" href="/names/">Search names →</a></p>
+  <p class="fine">One honest limitation: popularity figures are US Social Security Administration data for 2020–2025 (top 200 per gender). A name outside that list shows no ranking here — we would rather show nothing than invent a number.</p>
+</section>
+"""
 
 PAGES["index.html"] = page(
     "Baby Name Meanings — origin, pronunciation & popularity | NameNest",
     f"Discover the meaning of {len(NAMES)} baby names: real etymology, origin, pronunciation, variants and US popularity from Social Security data. Meanings and origins only — no lucky numbers, no numerology.",
     "/", f"""
-<section class="hero">
-  <span class="kicker">{len(NAMES)} names · {len(ORIGINS)} origins · SSA data</span>
-  <h1>Baby name <span class="hl">meanings</span></h1>
-  <p class="lede">Find a name you love — and know exactly what it really means. Type a name and learn, in seconds, its meaning, where it comes from, how to say it — and how many American babies were given it. Real etymology only: no invented meanings, no lucky numbers, no numerology.</p>
-  {search_box()}
-  <p class="small"><strong>Free — no sign-up, no app, nothing to install.</strong> Save the names you like to <a href="/shortlist/">your shortlist</a> and compare them side by side.</p>
-  <p class="small">Try: <a href="/names/olivia/">Olivia</a> · <a href="/names/liam/">Liam</a> · <a href="/names/theodore/">Theodore</a> · <a href="/names/freya/">Freya</a> · <a href="/names/amara/">Amara</a></p>
-  <div class="note-box">
-    <p style="margin:0"><strong>One honest limitation:</strong> popularity figures are US Social Security Administration data for 2020–2025 (top 200 per gender). A name outside that list shows no ranking here — we would rather show nothing than invent a number.</p>
+<section class="hero hero-home">
+  <div class="hero-grid">
+    <div>
+      <span class="eyebrow eyebrow-light">NameNest · Baby name meanings</span>
+      <h1>Baby name <span class="hl">meanings</span>, honestly told.</h1>
+      <p class="lede">Find a name you love — and know exactly what it really means. Type a name and learn, in seconds, its meaning, where it comes from, how to say it — and how many American babies were given it. Real etymology only: no invented meanings, no lucky numbers, no numerology.</p>
+      <div class="hero-panel">
+        {search_box()}
+        <p class="small"><strong>Free — no sign-up, no app, nothing to install.</strong> Save the names you like to <a href="/shortlist/">your shortlist</a> and compare them side by side.</p>
+        <p class="small">Try: <a href="/names/olivia/">Olivia</a> · <a href="/names/liam/">Liam</a> · <a href="/names/theodore/">Theodore</a> · <a href="/names/freya/">Freya</a> · <a href="/names/amara/">Amara</a></p>
+      </div>
+    </div>
+    {SHOWCASE}
+  </div>
+  <div class="proof-row">
+    <div class="stat"><b>{len(NAMES)}</b><span>names with real meanings</span></div>
+    <div class="stat"><b>{len(ORIGINS)}</b><span>origins covered</span></div>
+    <div class="stat"><b>{len(POP)}</b><span>names with real US SSA rankings, 2020–2025</span></div>
+    <div class="stat"><b>0</b><span>lucky numbers or numerology — ever</span></div>
   </div>
 </section>
-<section>
+<section class="band after-hero">
+  <span class="eyebrow">Official rankings</span>
   <h2>Top 10 names of 2025 (US)</h2>
   <p>The newest official ranking from the US Social Security Administration. Tap any name for its meaning.</p>
   <h3>Girls</h3>
@@ -475,25 +516,29 @@ PAGES["index.html"] = page(
   {rank_rows(SSA_2025_BOYS, "M")}
   <p><a href="/lists/trending-names/">Full trending list — the top names of the 2020s so far →</a></p>
 </section>
-<section>
+<section class="band band-tint bleed">
+  <span class="eyebrow">Most popular</span>
   <h2>Most popular girls' names</h2>
   <div class="cards">
     {''.join(name_card(e) for e in top25_f[:8])}
   </div>
 </section>
-<section>
+<section class="band">
+  <span class="eyebrow">Most popular</span>
   <h2>Most popular boys' names</h2>
   <div class="cards">
     {''.join(name_card(e) for e in top25_m[:8])}
   </div>
 </section>
 <div class="ad-slot" data-slot="home-after-popular"></div>
-<section>
+<section class="band band-tint bleed">
+  <span class="eyebrow">Your shortlist</span>
   <h2>Keep the names you love: your shortlist</h2>
   <p>Choosing is comparing. Tap <strong>“Save to my shortlist”</strong> on any name page and your favourites are kept on this device — then open <a href="/shortlist/">My shortlist</a> to see them side by side (meaning, origin, pronunciation and the same SSA popularity figures published on their pages) and print a clean announcement-style list to share. Saved only in your browser: no account, and nothing leaves your device.</p>
   <p><a class="btn" href="/shortlist/">Open my shortlist →</a></p>
 </section>
-<section>
+<section class="band">
+  <span class="eyebrow">Curated lists</span>
   <h2>Lists for choosing a name</h2>
   <div class="cards">
     <a class="card" href="/lists/biblical-names/"><span class="card-title">Biblical names</span><span class="card-ex">{len(biblical)} names from the Bible, from Aaron to Zipporah, each with its meaning and story.</span><span class="card-go">See the list →</span></a>
@@ -504,11 +549,13 @@ PAGES["index.html"] = page(
     <a class="card" href="/lists/boy-names/"><span class="card-title">Boy names A–Z</span><span class="card-ex">Every boy's name in the database, with meaning, origin and pronunciation.</span><span class="card-go">See the list →</span></a>
   </div>
 </section>
-<section>
+<section class="band band-tint bleed">
+  <span class="eyebrow">A to Z</span>
   <h2>Browse A to Z</h2>
   <p class="az">{' · '.join(f'<a href="/letter/{l.lower()}/">{l}</a>' for l in LETTERS)}</p>
 </section>
 {FAQ_HTML}
+{CLOSING}
 """, FAQ_LD, scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/app.js" defer></script>')
 
 # ------------------------------------------------------------------ name page
@@ -573,7 +620,7 @@ for e in NAMES:
                            (e["name"], f"/names/{e['slug']}/")])
     body = f"""
 <nav class="crumbs"><a href="/">Home</a> › <a href="/names/">Names</a> › <a href="/letter/{letter.lower()}/">Names with {letter}</a> › <strong>{esc(e['name'])}</strong></nav>
-<section class="hero">
+<section class="hero hero-name">
   <span class="kicker">Name meaning</span>
   <h1>{esc(e['name'])}</h1>
   {biblical_note}
