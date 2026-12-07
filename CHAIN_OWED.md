@@ -35,7 +35,9 @@ pick this repo up there.
    `page-top` (every page), `page-bottom` (every page),
    `home-after-popular` (homepage, after the popular lists),
    `name-after-meaning` (all 1,144 name pages, after the meaning
-   section), `list-mid` (list pages with 8+ names, mid-list).
+   section), `list-mid` (list pages with 8+ names, mid-list),
+   `sibling-after-tool` (sibling matcher page, after the tool —
+   added 8 Dec 2026 with the Beyond-Winners sibling matcher).
    **Download pattern: NOT APPLICABLE** — the site has no file
    download; the Wave 4 printable shortlist uses the browser's own
    print, so no download ad pattern is owed or invented.

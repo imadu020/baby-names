@@ -2,8 +2,9 @@
    Slot structure is in place (page-top = leaderboard position,
    page-bottom = banner + native position). Wave 4 added in-content
    structures: home-after-popular (homepage, after the popular lists),
-   name-after-meaning (name pages, after the meaning section) and
-   list-mid (list pages, mid-list). All are labelled, in-flow slots —
+   name-after-meaning (name pages, after the meaning section),
+   list-mid (list pages, mid-list) and sibling-after-tool (the
+   sibling matcher page, after the tool). All are labelled, in-flow slots —
    never covering content, never disguised as content.
    Adsterra registration for this site is a console step still owed —
    until its codes are wired here, empty slots remove themselves and
@@ -15,7 +16,8 @@ window.ADS_CONFIG = {
     "page-bottom": "",
     "home-after-popular": "",
     "name-after-meaning": "",
-    "list-mid": ""
+    "list-mid": "",
+    "sibling-after-tool": ""
   }
 };
 (function () {

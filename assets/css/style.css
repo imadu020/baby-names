@@ -101,6 +101,13 @@ table.data{width:100%;border-collapse:collapse;margin:16px 0;font-size:.97rem}
 table.data th,table.data td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
 table.data th{background:var(--brand-deep);color:#fff}
 .note-box{background:var(--tint-1);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;margin:18px 0}
+/* Sibling matcher */
+.sib-modes{border:1px solid var(--line);border-radius:var(--r-m);padding:14px 18px;margin:16px 0;background:#fff;max-width:560px}
+.sib-modes legend{font-weight:700;font-size:.92rem;padding:0 6px}
+.sib-modes label{display:inline-flex;align-items:center;gap:6px;font-weight:600;margin-right:16px;cursor:pointer}
+.sib-modes input{accent-color:var(--brand);width:18px;height:18px}
+.sib-reasons{display:block;margin-top:10px}
+.sib-reasons .tag{margin-bottom:4px}
 .warn-box{background:#fdf6e0;border:1px solid #ecd9a0;border-radius:var(--r-m);padding:18px 20px;margin:18px 0}
 ul.notes li{margin:.45em 0}
 .fact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:16px 0}

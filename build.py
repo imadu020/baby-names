@@ -405,6 +405,133 @@ def pop_text(e):
     return "; ".join(parts)
 
 
+# ------------------------------------------------------- sibling matcher
+# Style matching over the site's own published data only: origin, the
+# style tags recorded in data_names.py (biblical / classic / nature /
+# virtue / royal), SSA 2020-2025 popularity band, letter count, and
+# syllable count taken from the published pronunciation. The browser
+# tool (assets/js/sibling.js) mirrors this scoring exactly. No
+# invented data — and, per the site rule, no numerology in the logic.
+STYLE_TAGS = ("biblical", "classic", "nature", "virtue", "royal")
+STYLE_PHRASE = {"biblical": "Both biblical names",
+                "classic": "Both classic, timeless names",
+                "nature": "Both nature names",
+                "virtue": "Both virtue names",
+                "royal": "Both royal names"}
+
+
+def syllables_of(pron):
+    first = pron.split(",")[0]
+    return max(1, len([p for p in first.split("-") if p.strip()]))
+
+
+def rank_of(e, prefer=None):
+    """(rank, gender) from the SSA 2020-2025 top-200 data in POP, or
+    (None, None) when the name is outside it. `prefer` picks the
+    ranking recorded under one gender first."""
+    pop = POP.get(e["slug"], {})
+    if prefer and prefer in pop:
+        return pop[prefer][0], prefer
+    if e["gender"] in pop:
+        return pop[e["gender"]][0], e["gender"]
+    if pop:
+        g = min(pop, key=lambda k: pop[k][0])
+        return pop[g][0], g
+    return None, None
+
+
+def pop_band(rank):
+    if rank is None:
+        return 4
+    if rank <= 10:
+        return 0
+    if rank <= 50:
+        return 1
+    if rank <= 100:
+        return 2
+    return 3
+
+
+def sib_score(a, c, mode):
+    """Score candidate c as a sibling name for anchor a. Returns
+    (score, reasons) — every reason is a true, checkable statement
+    about the two names' published data."""
+    score = 0
+    reasons = []
+    if c["origin"] == a["origin"]:
+        score += 3
+        reasons.append(f"Same {a['origin']} origin")
+    a_tags = set(a["tags"].split())
+    c_tags = set(c["tags"].split())
+    shared = [t for t in STYLE_TAGS if t in a_tags and t in c_tags]
+    score += 2 * min(len(shared), 2)
+    reasons += [STYLE_PHRASE[t] for t in shared]
+    prefer = {"sister": "F", "brother": "M"}.get(mode)
+    ra, ga = rank_of(a)
+    rc, gc = rank_of(c, prefer)
+    if ra is not None and rc is not None:
+        ba, bc = pop_band(ra), pop_band(rc)
+        if ba == bc:
+            score += 2
+        elif abs(ba - bc) == 1:
+            score += 1
+        if ba == bc or abs(ba - bc) == 1:
+            reasons.append(f"Similar US popularity — {a['name']} #{ra} for "
+                           f"{'boys' if ga == 'M' else 'girls'}, {c['name']} #{rc} for "
+                           f"{'boys' if gc == 'M' else 'girls'} (SSA 2020–2025)")
+    elif ra is None and rc is None:
+        score += 1
+        reasons.append("Both under the radar — outside the SSA top 200 for 2020–2025")
+    la = len(a["name"].replace(" ", ""))
+    lc = len(c["name"].replace(" ", ""))
+    if la == lc:
+        score += 2
+        reasons.append(f"Same length — {la} letters")
+    elif abs(la - lc) == 1:
+        score += 1
+        reasons.append(f"Nearly the same length — {la} and {lc} letters")
+    sa, sc = syllables_of(a["pron"]), syllables_of(c["pron"])
+    if sa == sc:
+        score += 1
+        reasons.append(f"Same rhythm — {sa} syllable{'s' if sa != 1 else ''}")
+    if a["slug"][0] == c["slug"][0]:
+        score += 1
+        reasons.append(f"Both start with {a['slug'][0].upper()}")
+    return score, reasons
+
+
+def sibling_matches(a, mode, limit=12):
+    """Top sibling suggestions for anchor a. mode is 'sister',
+    'brother' or 'either'. Spelling variants of the anchor (and names
+    the anchor is a variant of) are excluded — a variant is not a
+    sibling name."""
+    genders = {"sister": ("F", "U"), "brother": ("M", "U")}.get(mode, ("M", "F", "U"))
+    prefer = {"sister": "F", "brother": "M"}.get(mode)
+    var_slugs = {v["slug"] for v in a["variant_links"]} | {a["slug"]}
+    scored = []
+    for c in NAMES:
+        if c["slug"] in var_slugs or c["gender"] not in genders:
+            continue
+        if a in c["variant_links"]:
+            continue
+        s, reasons = sib_score(a, c, mode)
+        rc, _g = rank_of(c, prefer)
+        scored.append((c, s, reasons, rc))
+    scored.sort(key=lambda t: (-t[1], t[3] if t[3] is not None else 9999, norm(t[0]["name"])))
+    return [(c, s, reasons) for c, s, reasons, _r in scored[:limit]]
+
+
+def sib_card(c, reasons):
+    chips = "".join(f'<span class="tag plain">{esc(r)}</span>' for r in reasons)
+    return (f'<a class="card" href="/names/{c["slug"]}/">'
+            f'<span class="card-title">{esc(c["name"])}</span>'
+            f'<span><span class="tag">{esc(c["origin"])}</span>'
+            f'<span class="tag plain">{g_word(c["gender"])}</span></span>'
+            f'<span class="card-ex">{esc(c["meaning"][:130])}…</span>'
+            f'<span class="sib-reasons">{chips}</span>'
+            f'<span class="card-go">See meaning →</span></a>')
+
+
 PAGES = {}
 
 
@@ -538,6 +665,12 @@ PAGES["index.html"] = page(
   <p><a class="btn" href="/shortlist/">Open my shortlist →</a></p>
 </section>
 <section class="band">
+  <span class="eyebrow">Sibling matcher</span>
+  <h2>One name chosen? Find the one that goes with it.</h2>
+  <p>Our sibling matcher pairs a name you have already chosen with brother and sister names that sit well beside it — the same origin or style, a similar length and rhythm, and a similar level of US popularity, all computed from the same checked data as our name pages. Try <a href="/sibling-matcher/?name=olivia">sibling names for Olivia</a>, <a href="/sibling-matcher/?name=liam">for Liam</a> or <a href="/sibling-matcher/?name=noah">for Noah</a>.</p>
+  <p><a class="btn" href="/sibling-matcher/">Open the sibling matcher →</a></p>
+</section>
+<section class="band">
   <span class="eyebrow">Curated lists</span>
   <h2>Lists for choosing a name</h2>
   <div class="cards">
@@ -649,6 +782,11 @@ for e in NAMES:
   {''.join(f'<h3>{esc(q)}</h3><p>{esc(a)}</p>' for q, a in faq)}
 </section>
 {sims_html}
+<section>
+  <h2>Sibling names for {esc(e['name'])}</h2>
+  <p>Expecting another baby? Our <a href="/sibling-matcher/?name={e['slug']}">sibling matcher</a> pairs {esc(e['name'])} with brother and sister names matched on origin, style, length, rhythm and US popularity — computed from the same published data as this page.</p>
+  <p><a class="btn" href="/sibling-matcher/?name={e['slug']}">Find sibling names for {esc(e['name'])} →</a></p>
+</section>
 """
     PAGES[f"names/{e['slug']}/index.html"] = page(
         f"{e['name']} name meaning — origin, pronunciation & popularity",
@@ -863,6 +1001,87 @@ PAGES["shortlist/index.html"] = page(
     scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/app.js" defer></script><script src="/assets/js/shortlist-page.js" defer></script>',
     noindex=True)
 
+# ------------------------------------------------------------------ sibling matcher
+def sib_example(anchor_slug, mode, heading, blurb):
+    a = BY_SLUG[anchor_slug]
+    cards = "".join(sib_card(c, reasons)
+                    for c, _s, reasons in sibling_matches(a, mode, 6))
+    return f"""
+<section>
+  <h2>{heading}</h2>
+  <p>{blurb}</p>
+  <div class="cards">{cards}</div>
+  <p><a class="btn" href="/sibling-matcher/?name={anchor_slug}">Open the matcher with {esc(a['name'])} →</a></p>
+</section>"""
+
+
+SIB_FAQ = [
+    ("Is this a compatibility score or numerology?",
+     "No. The matcher compares published facts about two names — their origin, the style labels used across this site, their lengths, the syllables in their published pronunciations, and their rankings in the official US SSA data for 2020–2025. It makes no claim about personality, luck or destiny, and there is no lucky number anywhere in it. NameNest publishes meanings and origins only."),
+    ("Why isn't the name I expected in the suggestions?",
+     "Only the names in our database can be suggested, and spelling variants of your child's name are left out on purpose — a variant (Sophia for Sofia, say) is the same name in another spelling, not a sibling name. The matcher also favours names whose published data genuinely lines up, so a famous pairing that shares nothing on paper may not appear."),
+    ("Where does the popularity matching come from?",
+     "The same US Social Security Administration baby-name data published on every name page here: the official top 200 names per gender for 2020–2025. Names are grouped into popularity bands (top 10, top 50, top 100, top 200); names in the same or a neighbouring band score. A name outside the top 200 has no ranking — we never invent one — and two unranked names are matched as “under the radar” choices instead."),
+]
+SIB_FAQ_LD = ('<script type="application/ld+json">' + json.dumps({
+    "@context": "https://schema.org", "@type": "FAQPage",
+    "mainEntity": [{"@type": "Question", "name": q,
+                    "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in SIB_FAQ]}, ensure_ascii=False) + '</script>')
+
+PAGES["sibling-matcher/index.html"] = page(
+    "Sibling name matcher — names that go with your baby's name | NameNest",
+    "Find sibling names that pair with a name you have already chosen — matched on origin, style, length, rhythm and real US SSA popularity. Free, no sign-up.",
+    "/sibling-matcher/", f"""
+<nav class="crumbs"><a href="/">Home</a> › <strong>Sibling matcher</strong></nav>
+<section class="hero">
+  <span class="kicker">Sibling name matcher</span>
+  <h1>Sibling names that <span class="hl">go together</span></h1>
+  <p class="lede">Already chosen one child's name? Type it here and NameNest suggests names for a brother or sister that pair well with it — matched on origin, style, length, rhythm and real US popularity, all from the same checked data as our name pages.</p>
+  <form class="searchbox" id="sib-form" role="search">
+    <label for="sib-q">Your child's name</label>
+    <div class="searchrow">
+      <input id="sib-q" type="search" autocomplete="off" placeholder="e.g. Olivia, Liam, Amara…">
+      <button type="submit">Find matches</button>
+    </div>
+    <div id="sib-pick" class="search-results" aria-live="polite"></div>
+  </form>
+  <fieldset class="sib-modes">
+    <legend>I'm looking for…</legend>
+    <label><input type="radio" name="sib-mode" value="sister" checked> a sister</label>
+    <label><input type="radio" name="sib-mode" value="brother"> a brother</label>
+    <label><input type="radio" name="sib-mode" value="either"> either</label>
+  </fieldset>
+  <p class="small">Runs entirely in your browser — the name you type is never sent anywhere.</p>
+</section>
+<div id="sib-out" aria-live="polite"></div>
+<div class="ad-slot" data-slot="sibling-after-tool"></div>
+<section>
+  <h2>How the matching works</h2>
+  <p>Every suggestion is scored against your child's name on five things, all taken from the data published on this site — nothing is guessed, and no data is invented:</p>
+  <ul class="notes">
+    <li><strong>Origin</strong> — names born in the same language tend to sit naturally together, so a shared origin is the strongest signal.</li>
+    <li><strong>Style</strong> — the style labels used across NameNest (biblical, classic, nature, virtue, royal). Two classic names, or two biblical names, usually feel like a set.</li>
+    <li><strong>Popularity</strong> — each name's band in the official US SSA rankings for 2020–2025 (top 10, top 50, top 100, top 200). Names at a similar level of popularity feel like contemporaries; two names that are both outside the top 200 are matched as under-the-radar choices.</li>
+    <li><strong>Length and rhythm</strong> — the letter count, and the syllables counted from the published pronunciation.</li>
+    <li><strong>First letter</strong> — a small bonus when the two names start with the same letter.</li>
+  </ul>
+  <div class="note-box">
+    <p style="margin:0"><strong>What a match means — and what it doesn't.</strong> A match is a <em>style</em> match computed from published data: it says these two names share an origin, a style, a shape and a level of popularity. It is not a prediction about your children, and it is not numerology — NameNest's standing rule is meanings and origins only, with no lucky numbers, ever. Spelling variants of your child's name are excluded on purpose: a variant is the same name in another spelling, not a sibling name.</p>
+  </div>
+</section>
+{sib_example("olivia", "sister", "Example: sisters for Olivia",
+              "Olivia has been the #1 girls' name in the US (SSA). Here is what the matcher pairs with it — the same computation the tool above runs live for any name in the database:")}
+{sib_example("liam", "brother", "Example: brothers for Liam",
+              "Liam is the #1 boys' name of the 2020s so far (SSA). Its top matches share its short, strong shape and its level of popularity:")}
+{sib_example("noah", "sister", "Example: sisters for Noah",
+              "The matcher works from any starting name — here it finds sister names that pair with a boy's name, Noah:")}
+<section>
+  <h2>Questions about the matcher</h2>
+  {''.join(f'<h3>{esc(q)}</h3><p>{esc(a)}</p>' for q, a in SIB_FAQ)}
+</section>
+""", SIB_FAQ_LD + breadcrumb_ld([(BRAND, "/"), ("Sibling matcher", "/sibling-matcher/")]),
+    scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/sibling.js" defer></script>')
+
 # ------------------------------------------------------------------ about / privacy / 404
 PAGES["about/index.html"] = page(
     "About NameNest — how we research baby name meanings",
@@ -936,10 +1155,12 @@ def main():
         write(path, html)
     idx = [{"n": e["name"], "s": e["slug"], "g": e["gender"], "o": e["origin"],
             "m": e["meaning"], "p": e["pron"], "pop": pop_text(e),
+            "t": e["tags"],
+            "r": {g: POP[e["slug"]][g][0] for g in POP.get(e["slug"], {})},
             "v": [norm(v) for v in e["variants"]]} for e in NAMES]
     write("assets/js/search-index.js",
           "window.NAMES_INDEX = " + json.dumps(idx, ensure_ascii=False) + ";\n")
-    urls = ["/", "/names/", "/origins/", "/about/", "/privacy/",
+    urls = ["/", "/names/", "/sibling-matcher/", "/origins/", "/about/", "/privacy/",
             "/lists/biblical-names/", "/lists/short-names/", "/lists/classic-names/",
             "/lists/nature-names/", "/lists/trending-names/", "/lists/girl-names/",
             "/lists/boy-names/"]
