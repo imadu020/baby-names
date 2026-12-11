@@ -221,3 +221,15 @@ a.tag{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px}
 
 /* Mobile overflow guard (11 Dec): third-party ad content (native widget) can inject wider than the viewport (416px at 390) — contain it inside the slot with inner scroll; ad code/keys untouched, desktop unchanged. */
 @media (max-width:760px){.ad-slot{max-width:100%;overflow-x:auto;overflow-y:hidden}.ad-slot iframe,.ad-slot img{max-width:100%}}
+
+/* Hero mobile overflow fix (11 Dec): at <=820px the hero grid collapses to 1fr
+   (= minmax(auto,1fr)), so the track grew to the column's min-content — the
+   search input's intrinsic 259px + gap + Search button + panel padding =
+   415.7px in a 342px container at a 390px viewport, clipping H1/lede/panel
+   (body scrollWidth 440, hidden by overflow-x:clip). Let the track, its items
+   and the input shrink below min-content; desktop (>820px) unchanged. */
+@media (max-width:820px){
+  .hero-grid{grid-template-columns:minmax(0,1fr)}
+  .hero-grid>*{min-width:0}
+  .searchrow input{min-width:0}
+}
