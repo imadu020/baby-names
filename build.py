@@ -25,7 +25,8 @@ from data_names import NAMES as RAW_NAMES
 BASE = "https://baby-names-e4f.pages.dev"
 BRAND = "NameNest"
 ROOT = os.path.dirname(os.path.abspath(__file__))
-CHECKED = "7 December 2026"
+CHECKED = "11 December 2026"
+SSA_READ = "7 December 2026"
 ACCENT = "#6A1B9A"
 
 
@@ -171,7 +172,27 @@ def esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+def fit_desc(desc):
+    """Meta description fitted to 140-160 chars without inventing facts:
+    long text is cut at a word boundary; short text gains only the
+    site's standing, true promise."""
+    desc = " ".join(desc.split())
+    if len(desc) < 140:
+        desc = (desc.rstrip(".") + ". Free on NameNest, with real etymology, "
+                "honest origins and no invented meanings — meanings and "
+                "origins only, never numerology or fortune-telling.")
+    if len(desc) > 160:
+        cut = desc[:161].rsplit(" ", 1)[0].rstrip(" ,;:—-")
+        if len(cut) < 140:
+            cut = desc[:157].rstrip(" ,;:—-") + "…"
+        desc = cut
+    assert 140 <= len(desc) <= 160, (len(desc), desc)
+    return desc
+
+
 def head(title, desc, path, ld_extra="", noindex=False):
+    assert len(title) <= 60, (len(title), title)
+    desc = fit_desc(desc)
     url = BASE + path
     ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite",
                      "name": BRAND, "url": BASE + "/",
@@ -612,7 +633,7 @@ CLOSING = f"""
 """
 
 PAGES["index.html"] = page(
-    "Baby Name Meanings — origin, pronunciation & popularity | NameNest",
+    "Baby Name Meanings — Origin & Pronunciation | NameNest",
     f"Discover the meaning of {len(NAMES)} baby names: real etymology, origin, pronunciation, variants and US popularity from Social Security data. Meanings and origins only — no lucky numbers, no numerology.",
     "/", f"""
 <section class="hero hero-home">
@@ -761,8 +782,10 @@ for e in NAMES:
   <h1>{esc(e['name'])}</h1>
   {biblical_note}
   <p class="lede">{esc(e['meaning'])}</p>
-  <p><button type="button" class="btn save-btn" data-save-slug="{e['slug']}">Save to my shortlist</button>
-  <span class="small">Saved only on this device — no account, nothing sent anywhere.</span></p>
+  <p class="name-actions"><button type="button" class="btn save-btn" data-save-slug="{e['slug']}">Save to my shortlist</button>
+  <button type="button" class="btn dark" data-speak="{esc(e['name'])}">Hear the name</button>
+  <button type="button" class="btn dark" data-share data-share-title="{esc(e['name'])} name meaning — NameNest">Share this name</button></p>
+  <p class="small">Shortlist saved only on this device — no account, nothing sent anywhere. “Hear the name” uses your device's own voice, so it may differ from the pronunciation guide above.</p>
 </section>
 <div class="fact-grid">
   <div class="fact"><div class="f-label">Meaning</div><div class="f-value">{esc(e['meaning'].split('—')[0].split(';')[0][:90])}</div></div>
@@ -792,13 +815,13 @@ for e in NAMES:
 </section>
 """
     PAGES[f"names/{e['slug']}/index.html"] = page(
-        f"{e['name']} name meaning — origin, pronunciation & popularity",
+        f"{e['name']} Name Meaning, Origin & Pronunciation",
         f"{e['name']}: {e['meaning']}. {e['origin']} origin, {g_phrase(e['gender'])}. Pronounced {e['pron']}. See variants and similar names.",
         f"/names/{e['slug']}/", body, faq_ld + article_ld + crumb)
 
 # ------------------------------------------------------------------ search / browse
 PAGES["names/index.html"] = page(
-    "Search baby names — all names A to Z | NameNest",
+    "Search Baby Names A–Z by Meaning | NameNest",
     f"Search {len(NAMES)} baby names by name, gender, origin, first letter or meaning keyword. Instant results, with meaning, origin and pronunciation for every name.",
     "/names/", f"""
 <section class="hero">
@@ -846,7 +869,7 @@ for L in LETTERS:
 # ------------------------------------------------------------------ origins
 origin_groups = {o: [e for e in NAMES if e["origin"] == o] for o in ORIGINS}
 PAGES["origins/index.html"] = page(
-    "Baby names by origin — Hebrew, Greek, Latin, Irish and more | NameNest",
+    "Baby Names by Origin | NameNest",
     "Browse baby names by origin: Hebrew, Greek, Latin, Germanic, Irish, Spanish, Arabic, Sanskrit and many more.",
     "/origins/", f"""
 <section class="hero">
@@ -895,28 +918,28 @@ def list_page(slug, title, desc, kicker, lede, group, extra=""):
 
 PAGES["lists/biblical-names/index.html"] = list_page(
     "biblical-names",
-    "Biblical baby names — meanings & stories | NameNest",
+    "Biblical Baby Names — Meanings | NameNest",
     f"{len(biblical)} names from the Bible, with the meaning in Hebrew or Greek and the story of each bearer.",
     f"{len(biblical)} names from the Bible",
     "Names that appear in the Bible — patriarchs, prophets, kings, apostles and the women of the biblical story — each with its meaning in the original language and its story.",
     biblical)
 PAGES["lists/short-names/index.html"] = list_page(
     "short-names",
-    "Short baby names — 4 letters or fewer, with meanings | NameNest",
+    "Short Baby Names — Meanings | NameNest",
     f"{len(short)} short baby names (four letters or fewer) with meaning and origin: punchy, modern and easy to spell.",
     f"{len(short)} names of 4 letters or fewer",
     "Short names are at the top of the charts: they are easy to say, easy to spell, and they pair well with long surnames. Here is every short name in our database, with its meaning.",
     short)
 PAGES["lists/classic-names/index.html"] = list_page(
     "classic-names",
-    "Classic baby names — timeless names with meanings | NameNest",
+    "Classic Baby Names — Meanings | NameNest",
     f"{len(classic)} classic, timeless baby names with meaning and origin — names that have been loved for centuries.",
     f"{len(classic)} timeless names",
     "Classic names never go out of fashion — they were given to kings, queens, saints and grandparents, and they still sound right on a baby today.",
     classic)
 PAGES["lists/nature-names/index.html"] = list_page(
     "nature-names",
-    "Nature baby names — names from the natural world | NameNest",
+    "Nature Baby Names — Meanings | NameNest",
     f"{len(nature)} nature baby names: flowers, trees, rivers, animals, seasons and stars, each with its meaning.",
     f"{len(nature)} names from nature",
     "Names drawn from the natural world — flowers and trees, rivers and seas, birds, seasons and the night sky.",
@@ -926,14 +949,14 @@ girls = [e for e in NAMES if e["gender"] == "F"]
 boys = [e for e in NAMES if e["gender"] == "M"]
 PAGES["lists/girl-names/index.html"] = list_page(
     "girl-names",
-    "Girl names A–Z — all girl baby names with meanings | NameNest",
+    "Girl Names A–Z — Meanings | NameNest",
     f"All {len(girls)} girl names in the database, A to Z, with meaning, origin and pronunciation.",
     f"{len(girls)} girl names",
     "Every girl's name in the database, in alphabetical order — from biblical classics to the names topping the US charts.",
     girls)
 PAGES["lists/boy-names/index.html"] = list_page(
     "boy-names",
-    "Boy names A–Z — all boy baby names with meanings | NameNest",
+    "Boy Names A–Z — Meanings | NameNest",
     f"All {len(boys)} boy names in the database, A to Z, with meaning, origin and pronunciation.",
     f"{len(boys)} boy names",
     "Every boy's name in the database, in alphabetical order — from patriarchs and kings to the names topping the US charts.",
@@ -947,7 +970,7 @@ trend_extra = f"""
   {rank_rows(SSA_2025_BOYS, "M")}
   <div class="note-box">
     <h3 style="margin-top:0">Where these numbers come from</h3>
-    <p>Both rankings are official US data. The Top 10 lists are the Social Security Administration's “Top Names of 2025”. The full lists below are the SSA's ranking of the most popular names of the 2020s so far (births 2020–2025), read from ssa.gov on {CHECKED}. Counts are real registrations — no estimates.</p>
+    <p>Both rankings are official US data. The Top 10 lists are the Social Security Administration's “Top Names of 2025”. The full lists below are the SSA's ranking of the most popular names of the 2020s so far (births 2020–2025), read from ssa.gov on {SSA_READ}. Counts are real registrations — no estimates.</p>
   </div>
 </section>
 """
@@ -958,7 +981,7 @@ for n, _ in SSA_GIRLS[:50] + SSA_BOYS[:50]:
         trend_group.append(e)
 PAGES["lists/trending-names/index.html"] = list_page(
     "trending-names",
-    "Trending baby names — most popular US names (SSA data) | NameNest",
+    "Trending Baby Names — US SSA Data | NameNest",
     "The most popular baby names in the United States right now: the SSA Top 10 of 2025 and the top names of the 2020s, with the meaning of every name.",
     "Official US data · Social Security Administration",
     "These are the names America is actually choosing — the official Social Security rankings, not guesses. Tap any name for its meaning, origin and pronunciation.",
@@ -966,7 +989,7 @@ PAGES["lists/trending-names/index.html"] = list_page(
 
 # ------------------------------------------------------------------ shortlist
 PAGES["shortlist/index.html"] = page(
-    "My shortlist — compare your favourite baby names | NameNest",
+    "My Shortlist — Compare Baby Names | NameNest",
     "Your saved baby names, compared side by side: meaning, origin, pronunciation and US SSA popularity. Saved only on this device — free, no sign-up.",
     "/shortlist/", f"""
 <section class="hero">
@@ -997,7 +1020,7 @@ PAGES["shortlist/index.html"] = page(
   <h2>Our shortlist</h2>
   <p class="small">Our favourite names so far — with what each one means. Made with NameNest from its published name data.</p>
   <div id="announcement-list"></div>
-  <p class="no-print"><button type="button" class="btn" id="shortlist-print">Print this list</button>
+  <p class="no-print"><button type="button" class="btn" id="shortlist-print">Print this list</button> <button type="button" class="btn dark" id="shortlist-copy">Copy this list to share</button>
   <span class="small">Prints a clean announcement-style list — names and meanings only, built from the data above.</span></p>
 </section>
 """, breadcrumb_ld([(BRAND, "/"), ("My shortlist", "/shortlist/")]),
@@ -1032,7 +1055,7 @@ SIB_FAQ_LD = ('<script type="application/ld+json">' + json.dumps({
                     "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in SIB_FAQ]}, ensure_ascii=False) + '</script>')
 
 PAGES["sibling-matcher/index.html"] = page(
-    "Sibling name matcher — names that go with your baby's name | NameNest",
+    "Sibling Name Matcher — Names That Go Together | NameNest",
     "Find sibling names that pair with a name you have already chosen — matched on origin, style, length, rhythm and real US SSA popularity. Free, no sign-up.",
     "/sibling-matcher/", f"""
 <nav class="crumbs"><a href="/">Home</a> › <strong>Sibling matcher</strong></nav>
@@ -1087,7 +1110,7 @@ PAGES["sibling-matcher/index.html"] = page(
 
 # ------------------------------------------------------------------ about / privacy / 404
 PAGES["about/index.html"] = page(
-    "About NameNest — how we research baby name meanings",
+    "About NameNest — How We Check Meanings",
     "How NameNest researches and checks the meaning, origin and pronunciation of every name — and our promise: meanings and origins only, no numerology.",
     "/about/", f"""
 <section class="hero">
@@ -1123,7 +1146,7 @@ PAGES["privacy/index.html"] = page(
     <li>NameNest has <strong>no sign-up</strong> and never asks for your name, email or phone number.</li>
     <li>Name search runs <strong>in your own browser</strong>: what you type is not sent to us.</li>
     <li>Your <strong>shortlist</strong> is stored only in your own browser (local storage on this device). It is never sent to us or anyone else, and clearing your browser data deletes it.</li>
-    <li>We use anonymous visit statistics (which pages are opened) to decide which names to add next.</li>
+    <li>This site currently loads <strong>no analytics script</strong>. It does load the Inter font from Google Fonts, so Google receives the usual request data (such as your IP address) needed to serve that font.</li>
     <li>When advertising is switched on, ads will be served by the ad network (Adsterra), which may use its own cookies under its own policy. Ad slots on the site stay empty until then.</li>
     <li>Links to our other free websites lead to pages with their own policies.</li>
   </ul>

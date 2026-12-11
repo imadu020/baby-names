@@ -61,6 +61,21 @@
   });
   var printBtn = document.getElementById("shortlist-print");
   if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
+  var copyBtn = document.getElementById("shortlist-copy");
+  if (copyBtn) copyBtn.addEventListener("click", function () {
+    var entries = savedEntries();
+    if (!entries.length) { copyBtn.textContent = "Save a name first"; return; }
+    var text = "Our baby-name shortlist (NameNest):\n" + entries.map(function (e) {
+      return "- " + e.n + " (" + e.o + ", " + gWord(e.g) + ") — " + e.m +
+        "\n  https://baby-names-e4f.pages.dev/names/" + e.s + "/";
+    }).join("\n");
+    function done() { copyBtn.textContent = "Shortlist copied ✓"; }
+    if (navigator.share) {
+      navigator.share({ title: "Our baby-name shortlist", text: text }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {});
+    }
+  });
   /* Add-by-search: the live results are rendered by app.js as links to
      name pages; on this page, tapping one adds it instead of leaving. */
   var results = document.getElementById("search-results");

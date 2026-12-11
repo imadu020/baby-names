@@ -11,7 +11,7 @@ UK, Canada and Australia. The English sister of Nomes do Brasil
   meaning, pronunciation respelling, variants, verified famous bearers, tags)
 - **Popularity:** real US Social Security Administration data — Top 200
   names of 2020–2025 per gender + Top 10 of 2025, cited on-page
-- **Build:** `python3 build.py` → 1,215 static pages, sitemap (1,214 URLs),
+- **Build:** `python3 build.py` → 1,217 static pages, sitemap (1,215 URLs),
   robots.txt, search index. No build step on the host; output is the repo root.
 - **Icons:** `python3 tools/gen_icons.py` (Pillow)
 
@@ -27,7 +27,7 @@ UK, Canada and Australia. The English sister of Nomes do Brasil
 
 ## Verification (7 Dec 2026)
 
-- Build: 1,215 pages · 1,144 names (609 M / 458 F / 57 U after dedupe)
+- Build (7 Dec): 1,215 pages · 1,144 names (609 M / 478 F / 57 U after dedupe)
   · 32 origins · sitemap 1,214 URLs.
 - Search/filter tested against the built index (node): name search,
   variant search (Sofia → Sophia/Sofia/Sophie), nonsense query = 0,
@@ -78,3 +78,10 @@ UK, Canada and Australia. The English sister of Nomes do Brasil
 See `CHAIN_OWED.md` — GitHub repo + Cloudflare Pages (launch sitting in
 progress), GSC/Bing/GA4/Adsterra registration, IndexNow submission,
 WebMint hub card.
+
+## Deep review 11 Dec 2026
+See `REVIEW_11DEC.md`. Titles ≤60 and descriptions 140–160 on all
+1,217 pages (build asserts both); share + hear-the-name on every name
+page; copy-to-share shortlist; ≥44px tap targets; privacy page
+corrected (no analytics script is loaded; Google Fonts disclosed).
+Adsterra keys still do not exist for this site — slots stay empty.

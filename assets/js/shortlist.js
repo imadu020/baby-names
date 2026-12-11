@@ -40,9 +40,37 @@
   }
   document.addEventListener("click", function (ev) {
     var btn = ev.target.closest ? ev.target.closest("[data-save-slug]") : null;
-    if (!btn) return;
-    window.NameNestShortlist.toggle(btn.getAttribute("data-save-slug"));
-    paint();
+    if (btn) {
+      window.NameNestShortlist.toggle(btn.getAttribute("data-save-slug"));
+      paint();
+      return;
+    }
+    var speak = ev.target.closest ? ev.target.closest("[data-speak]") : null;
+    if (speak) {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(speak.getAttribute("data-speak"));
+        u.lang = "en-US";
+        window.speechSynthesis.speak(u);
+      } else {
+        speak.textContent = "No voice on this device";
+      }
+      return;
+    }
+    var share = ev.target.closest ? ev.target.closest("[data-share]") : null;
+    if (share) {
+      var url = location.href;
+      var title = share.getAttribute("data-share-title") || document.title;
+      if (navigator.share) {
+        navigator.share({ title: title, url: url }).catch(function () {});
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () {
+          share.textContent = "Link copied ✓";
+        }).catch(function () { share.textContent = url; });
+      } else {
+        share.textContent = url;
+      }
+    }
   });
   window.addEventListener("namenest-shortlist-changed", paint);
   if (document.readyState === "loading") {

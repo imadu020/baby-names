@@ -202,3 +202,19 @@ h1,h2{text-wrap:balance}
   .btn,.card,.sister-card{transition:none}
   .btn:hover,.card:hover,.sister-card:hover{transform:none}
 }
+
+/* ---------- 11 Dec deep-review pass: tap targets, name actions ---------- */
+.site-head nav a{display:inline-flex;align-items:center;min-height:44px}
+.brand{min-height:44px}
+.az a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:2px 6px}
+a.tag{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px}
+.crumbs a{display:inline-flex;align-items:center;min-height:44px;padding:2px 4px}
+.search-results a{min-height:44px;align-items:center}
+.filters select,.filters input{min-height:44px}
+.searchrow button{min-height:48px}
+.btn{min-height:48px}
+.sib-modes label{min-height:44px;padding:4px 2px}
+.name-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@keyframes nn-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero-name,.showcase{animation:nn-rise .45s ease-out both}
+@media (prefers-reduced-motion:reduce){.hero-name,.showcase{animation:none}}
