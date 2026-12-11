@@ -218,3 +218,6 @@ a.tag{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px}
 @keyframes nn-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .hero-name,.showcase{animation:nn-rise .45s ease-out both}
 @media (prefers-reduced-motion:reduce){.hero-name,.showcase{animation:none}}
+
+/* Mobile overflow guard (11 Dec): third-party ad content (native widget) can inject wider than the viewport (416px at 390) — contain it inside the slot with inner scroll; ad code/keys untouched, desktop unchanged. */
+@media (max-width:760px){.ad-slot{max-width:100%;overflow-x:auto;overflow-y:hidden}.ad-slot iframe,.ad-slot img{max-width:100%}}
