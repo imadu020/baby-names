@@ -92,3 +92,10 @@ Agent-claimed, awaiting Imad's verdict.
 5. "middle names that go with…" / "how to choose a middle name" →
    /guides/choosing-a-middle-name/
 (Ranking #1 is the aim, never promised.)
+
+## Deploy + IndexNow (11 Dec)
+Commit fd5a7e2 pushed to main (ls-remote verified); live pages verified
+200 after deploy (/, /guides/, meaning guide, new lists, name page,
+sitemap with 1,229 URLs). IndexNow submitted in 4 batches
+(400+400+400+29 = 1,229 URLs), all HTTP 200 — the earlier 403 deferral
+in REVIEW_11DEC.md is now cleared by submitting from the local sitemap.
