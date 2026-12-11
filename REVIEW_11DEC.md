@@ -82,7 +82,7 @@ signal first), middle-name pairing tool, non-US popularity data
   now asserts title ≤60 and description 140–160 on every page.
   Re-audit: 0 violations, 0 duplicate titles, schema on every page,
   canonicals everywhere except intentional noindex 404/shortlist.
-  IndexNow key file present; submission after deploy.
+  IndexNow key file present; submission attempted 11 Dec after deploy — direct fetch of live sitemap returned HTTP 403 (bot protection), so submission is deferred to a browser/console lane, not forced.
 - Ads: slot structures unchanged (page-top/bottom ×1,217,
   name-after-meaning ×1,144, list-mid ×7, home-after-popular,
   sibling-after-tool). NO Adsterra keys exist for this site in
