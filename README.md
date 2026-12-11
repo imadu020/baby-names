@@ -11,7 +11,7 @@ UK, Canada and Australia. The English sister of Nomes do Brasil
   meaning, pronunciation respelling, variants, verified famous bearers, tags)
 - **Popularity:** real US Social Security Administration data — Top 200
   names of 2020–2025 per gender + Top 10 of 2025, cited on-page
-- **Build:** `python3 build.py` → 1,217 static pages, sitemap (1,215 URLs),
+- **Build:** `python3 build.py` → 1,231 static pages, sitemap (1,229 URLs),
   robots.txt, search index. No build step on the host; output is the repo root.
 - **Icons:** `python3 tools/gen_icons.py` (Pillow)
 
@@ -85,3 +85,11 @@ See `REVIEW_11DEC.md`. Titles ≤60 and descriptions 140–160 on all
 page; copy-to-share shortlist; ≥44px tap targets; privacy page
 corrected (no analytics script is loaded; Google Fonts disclosed).
 Adsterra keys still do not exist for this site — slots stay empty.
+
+## SEO / query pass 11 Dec 2026
+See `SEO_11DEC.md`. 14 new pages (unisex/virtue/royal lists, guides hub,
+how-to-choose + middle-name guides, 8 names-that-mean guides recomputed
+from published meanings with stated exclusions); similar-name link
+rotation (inbound per name 3–166 → 5–25); query-led titles; schema/head
+fixes; sitemap lastmod. GSC/Bing registration still parked (metas in
+head); Adsterra keys still do not exist — slots stay empty.

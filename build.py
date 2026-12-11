@@ -165,7 +165,7 @@ for _lst, _g in ((SSA_BOYS, "M"), (SSA_GIRLS, "F")):
 
 NAV = [("Search names", "/names/"), ("Biblical names", "/lists/biblical-names/"),
        ("Trending (SSA)", "/lists/trending-names/"), ("Origins", "/origins/"),
-       ("My shortlist", "/shortlist/"), ("About", "/about/")]
+       ("Guides", "/guides/"), ("My shortlist", "/shortlist/")]
 
 
 def esc(s):
@@ -194,11 +194,14 @@ def head(title, desc, path, ld_extra="", noindex=False):
     assert len(title) <= 60, (len(title), title)
     desc = fit_desc(desc)
     url = BASE + path
-    ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite",
-                     "name": BRAND, "url": BASE + "/",
-                     "potentialAction": {"@type": "SearchAction",
-                                         "target": BASE + "/names/?q={search_term_string}",
-                                         "query-input": "required name=search_term_string"}})
+    ld = ""
+    if path == "/":
+        ld = '<script type="application/ld+json">' + json.dumps(
+            {"@context": "https://schema.org", "@type": "WebSite",
+             "name": BRAND, "url": BASE + "/", "inLanguage": "en",
+             "potentialAction": {"@type": "SearchAction",
+                                 "target": BASE + "/names/?q={search_term_string}",
+                                 "query-input": "required name=search_term_string"}}) + '</script>' 
     robots = '<meta name="robots" content="noindex, follow">' if noindex else ''
     canon = '' if noindex else f'<link rel="canonical" href="{url}">'
     return f"""<!DOCTYPE html>
@@ -217,9 +220,15 @@ def head(title, desc, path, ld_extra="", noindex=False):
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{BASE}/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="NameNest — baby name meanings, honestly told">
+<meta name="theme-color" content="{ACCENT}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{esc(title)}">
 <meta name="twitter:description" content="{esc(desc)}">
+<meta name="twitter:image" content="{BASE}/assets/og.png">
+<meta name="twitter:image:alt" content="NameNest — baby name meanings, honestly told">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
@@ -231,7 +240,7 @@ def head(title, desc, path, ld_extra="", noindex=False):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script type="application/ld+json">{ld}</script>
+{ld}
 {ld_extra}
 </head>
 <body>
@@ -357,7 +366,7 @@ def foot(with_directory=False):
   <div class="foot-in">
   <p><strong>{BRAND}</strong> — the meaning, origin and pronunciation of {len(NAMES)} baby names. Checked {CHECKED}.</p>
   <p class="small">{DISCLAIMER}</p>
-  <p class="small"><a href="/about/">About</a> · <a href="/privacy/">Privacy</a> · <a href="/#all-our-websites">All our websites</a></p>
+  <p class="small"><a href="/guides/">Guides</a> · <a href="/about/">About</a> · <a href="/privacy/">Privacy</a> · <a href="/#all-our-websites">All our websites</a></p>
   </div>
 </footer>
 <script src="/assets/js/ads.js" defer></script>
@@ -402,8 +411,17 @@ def similar_names(e, limit=8):
     same_letter = [x for x in NAMES if x["slug"] != e["slug"] and x["slug"][0] == e["slug"][0]
                    and x["gender"] == e["gender"] and x not in same_origin]
     var_slugs = {v["slug"] for v in e["variant_links"]}
-    pool = [x for x in same_origin if x["slug"] not in var_slugs][:4] + \
-           [x for x in same_letter if x["slug"] not in var_slugs][:4]
+    # Rotate each pool by a stable offset from the slug so similar-name
+    # links spread across the whole origin/letter group instead of all
+    # pointing at its alphabetical head (early-alphabet names previously
+    # collected 150+ inbound links while later names had as few as 3).
+    def rotated(pool):
+        pool = [x for x in pool if x["slug"] not in var_slugs]
+        if not pool:
+            return pool
+        off = sum((i + 1) * ord(c) for i, c in enumerate(e["slug"])) % len(pool)
+        return pool[off:] + pool[:off]
+    pool = rotated(same_origin)[:4] + rotated(same_letter)[:4]
     return pool[:limit]
 
 
@@ -556,6 +574,48 @@ def sib_card(c, reasons):
             f'<span class="card-go">See meaning →</span></a>')
 
 
+# ------------------------------------------------------- meaning guides
+# Query-led hubs ("names that mean light" etc.) built ONLY from the
+# published meaning text: a name is included when the guide word (or a
+# listed form of it) appears as a whole word in its published meaning,
+# minus hand-checked exclusions where the word is only a story detail
+# or association rather than the name's meaning (e.g. Nicholas is the
+# gift-giving bishop, but his name means "victory of the people").
+# Counts are recomputed at build time — never hand-typed.
+MEANING_GUIDES = [
+    ("light", ["light", "moonlight", "sunlight"], set(),
+     "Names whose published meaning contains “light” — most from the Latin lux family (Lucy, Lucia, Lucius), plus Ayla's halo of light, Dawn's first light of day, Nora's Arabic root Nur and Uriah, “the LORD is my light”. Where a root is one of several debated origins (Lana, Nora), the name page says so."),
+    ("love", ["love", "loved", "beloved"],
+     {"Adonis", "Beatrice", "Fatima", "Hamza", "Heidi", "Laura", "Layla",
+      "Leander", "Rachel", "Rose", "Tatiana", "Valentine", "Vera"},
+     "Names whose meaning itself is love or beloved — David, Erasmus and Jedediah (“beloved”), Amanda (“worthy of love”), Kara and Carina (“dear, beloved”), and Freya, named for the Norse goddess of love. Names merely linked to a love story (Layla, Rose, Valentine) are deliberately left out: their meanings are “night”, “rose” and “strong, healthy”."),
+    ("peace", ["peace", "peaceful"], set(),
+     "Names that mean peace or peaceful — Irene and Salem (“peace”), Solomon and Salome from the same root, Salim from the root of salaam, and the Germanic “peaceful ruler” family. Olive, Oliver and Olivia are included for the olive branch, the ancient symbol of peace; their pages state that link openly rather than claiming “peace” as the literal translation."),
+    ("gift", ["gift", "gifts"], {"Nicholas"},
+     "Names that mean “gift” — above all the “gift of God” family (Matthew, Theodore, Theo and their forms in Spanish and Italian), the Greek “good gift” Eudora, and Jesse. Nicholas is left out on purpose: he is the gift-giving saint, but his name means “victory of the people”."),
+    ("strength", ["strength", "strong"], {"Samson"},
+     "Names that mean strength or strong — Audrey (“noble strength”), Ethan (“enduring, strong, firm”), Hamza (“strong, steadfast”), the Gabriel family (“God is my strong man”) and the Latin Valeria/Valerie (“to be strong”). Samson is excluded: he was famous for his strength, but his name means “sun”."),
+    ("brave", ["brave"], {"Esther"},
+     "Names that mean brave — Andrew (“manly, brave”), Bernard (“brave as a bear”), Leonard and Leonardo (“brave lion”), Gerard (“brave spear”) and Wyatt (“brave in battle”). Esther is left out: she was a brave queen, but her name possibly means “star”."),
+    ("grace", ["grace"], {"Willow"},
+     "Names that mean grace — the Hannah/Anna family (“grace, favour”), Grace itself, Carissa (“grace, kindness”), Amara and Zain (“beauty, grace”). Willow is excluded: a graceful tree is a description, not the name's meaning."),
+    ("wisdom", ["wisdom", "wise"],
+     {"Abigail", "Alfred", "Ethan", "Hazel", "Nestor", "Olive", "Solomon"},
+     "Names that mean wisdom or wise — Sophia, Sofia, Sophie and Sonia (“wisdom”), Athena, goddess of wisdom, Sage, Cato (“wise, shrewd”) and Quinn (“descendant of Conn — chief, wisdom”). Names of people famed for wisdom (Solomon, Alfred) are left out when wisdom is not what the name itself means."),
+]
+
+
+def meaning_group(words, exclude):
+    pat = re.compile(r"\b(?:" + "|".join(words) + r")\b", re.I)
+    return [e for e in NAMES if pat.search(e["meaning"]) and e["name"] not in exclude]
+
+
+MEANING_GROUPS = {w: meaning_group(words, ex) for w, words, ex, _ in MEANING_GUIDES}
+MEANING_OF = {}
+for _w, _g in MEANING_GROUPS.items():
+    for _e in _g:
+        MEANING_OF.setdefault(_e["slug"], []).append(_w)
+
 PAGES = {}
 
 
@@ -704,7 +764,19 @@ PAGES["index.html"] = page(
     <a class="card" href="/lists/nature-names/"><span class="card-title">Nature names</span><span class="card-ex">{len(nature)} names from the natural world: rivers, trees, flowers, stars and seasons.</span><span class="card-go">See the list →</span></a>
     <a class="card" href="/lists/girl-names/"><span class="card-title">Girl names A–Z</span><span class="card-ex">Every girl's name in the database, with meaning, origin and pronunciation.</span><span class="card-go">See the list →</span></a>
     <a class="card" href="/lists/boy-names/"><span class="card-title">Boy names A–Z</span><span class="card-ex">Every boy's name in the database, with meaning, origin and pronunciation.</span><span class="card-go">See the list →</span></a>
+    <a class="card" href="/lists/unisex-names/"><span class="card-title">Unisex names</span><span class="card-ex">{sum(1 for e in NAMES if e["gender"] == "U")} gender-neutral names used for boys and girls, with meanings.</span><span class="card-go">See the list →</span></a>
+    <a class="card" href="/lists/virtue-names/"><span class="card-title">Virtue names</span><span class="card-ex">{sum(1 for e in NAMES if "virtue" in e["tags"].split())} names that carry a quality — Grace, Faith and their kin.</span><span class="card-go">See the list →</span></a>
+    <a class="card" href="/lists/royal-names/"><span class="card-title">Royal names</span><span class="card-ex">{sum(1 for e in NAMES if "royal" in e["tags"].split())} names borne by kings, queens and royal houses, with meanings.</span><span class="card-go">See the list →</span></a>
   </div>
+</section>
+<section class="band">
+  <span class="eyebrow">Names by meaning</span>
+  <h2>Names that mean…</h2>
+  <p>Choosing by meaning? These guides collect every name in the database whose published meaning carries the word — recomputed from the data, with look-alikes that only touch the idea in a story left out and the reason stated.</p>
+  <div class="cards">
+    {''.join(f'<a class="card" href="/guides/names-that-mean-{w}/"><span class="card-title">Names that mean {w}</span><span class="card-ex">{len(MEANING_GROUPS[w])} names — e.g. {", ".join(esc(x["name"]) for x in MEANING_GROUPS[w][:4])}.</span><span class="card-go">See the guide →</span></a>' for w, _words, _ex, _note in MEANING_GUIDES)}
+  </div>
+  <p><a href="/guides/how-to-choose-a-baby-name/">How to choose a baby name →</a> · <a href="/guides/choosing-a-middle-name/">Choosing a middle name →</a> · <a href="/guides/">All guides →</a></p>
 </section>
 <section class="band band-tint bleed">
   <span class="eyebrow">A to Z</span>
@@ -771,10 +843,40 @@ for e in NAMES:
         "@context": "https://schema.org", "@type": "Article",
         "headline": f"{e['name']} name meaning",
         "description": e["meaning"],
+        "image": BASE + "/assets/og.png",
+        "inLanguage": "en",
+        "dateModified": "2026-12-11",
+        "author": {"@type": "Organization", "name": BRAND, "url": BASE + "/"},
+        "publisher": {"@type": "Organization", "name": BRAND, "url": BASE + "/"},
         "mainEntityOfPage": BASE + f"/names/{e['slug']}/"}, ensure_ascii=False) + '</script>')
     crumb = breadcrumb_ld([(BRAND, "/"), ("Names", "/names/"),
                            (f"Names with {letter}", f"/letter/{letter.lower()}/"),
                            (e["name"], f"/names/{e['slug']}/")])
+    browse = []
+    if e["gender"] == "F":
+        browse.append(("Girl names A–Z", "/lists/girl-names/"))
+    elif e["gender"] == "M":
+        browse.append(("Boy names A–Z", "/lists/boy-names/"))
+    else:
+        browse.append(("Unisex names", "/lists/unisex-names/"))
+    for tag, label, href in (("biblical", "Biblical names", "/lists/biblical-names/"),
+                             ("classic", "Classic names", "/lists/classic-names/"),
+                             ("nature", "Nature names", "/lists/nature-names/"),
+                             ("virtue", "Virtue names", "/lists/virtue-names/"),
+                             ("royal", "Royal names", "/lists/royal-names/")):
+        if tag in e["tags"].split():
+            browse.append((label, href))
+    if len(e["name"].replace(" ", "")) <= 4:
+        browse.append(("Short names", "/lists/short-names/"))
+    if pops:
+        browse.append(("Trending names (SSA)", "/lists/trending-names/"))
+    for w in MEANING_OF.get(e["slug"], []):
+        browse.append((f"Names that mean {w}", f"/guides/names-that-mean-{w}/"))
+    browse.append((f"{e['origin']} names", f"/origin/{slugify(e['origin'])}/"))
+    browse.append((f"Names starting with {letter}", f"/letter/{letter.lower()}/"))
+    browse_html = ('<section><h2>Browse more names like ' + esc(e["name"]) + '</h2><p>' +
+                   " ".join(f'<a class="tag" href="{h}">{esc(t)}</a>' for t, h in browse) +
+                   '</p></section>')
     body = f"""
 <nav class="crumbs"><a href="/">Home</a> › <a href="/names/">Names</a> › <a href="/letter/{letter.lower()}/">Names with {letter}</a> › <strong>{esc(e['name'])}</strong></nav>
 <section class="hero hero-name">
@@ -813,6 +915,7 @@ for e in NAMES:
   <p>Expecting another baby? Our <a href="/sibling-matcher/?name={e['slug']}">sibling matcher</a> pairs {esc(e['name'])} with brother and sister names matched on origin, style, length, rhythm and US popularity — computed from the same published data as this page.</p>
   <p><a class="btn" href="/sibling-matcher/?name={e['slug']}">Find sibling names for {esc(e['name'])} →</a></p>
 </section>
+{browse_html}
 """
     PAGES[f"names/{e['slug']}/index.html"] = page(
         f"{e['name']} Name Meaning, Origin & Pronunciation",
@@ -843,6 +946,11 @@ PAGES["names/index.html"] = page(
   <div id="filter-results" class="cards"></div>
 </section>
 <section>
+  <h2>Browse by meaning</h2>
+  <p>{' · '.join(f'<a href="/guides/names-that-mean-{w}/">Names that mean {w}</a> ({len(MEANING_GROUPS[w])})' for w, _words, _ex, _note in MEANING_GUIDES)}</p>
+  <p>Or read <a href="/guides/how-to-choose-a-baby-name/">how to choose a baby name</a> and <a href="/guides/choosing-a-middle-name/">choosing a middle name</a>.</p>
+</section>
+<section>
   <h2>All names A to Z</h2>
   <p class="az">{' · '.join(f'<a href="/letter/{l.lower()}/">{l}</a>' for l in LETTERS)}</p>
 </section>
@@ -852,14 +960,17 @@ PAGES["names/index.html"] = page(
 # ------------------------------------------------------------------ letters
 for L in LETTERS:
     group = [e for e in NAMES if e["slug"][0].upper() == L]
+    _nb = sum(1 for e in group if e["gender"] == "M")
+    _ng = sum(1 for e in group if e["gender"] == "F")
+    _nu = sum(1 for e in group if e["gender"] == "U")
     PAGES[f"letter/{L.lower()}/index.html"] = page(
-        f"Baby names with {L} — meanings | NameNest",
-        f"{len(group)} baby names starting with the letter {L}, with the meaning, origin and pronunciation of each.",
+        f"Baby Names Starting with {L} — Meanings | NameNest",
+        f"{len(group)} baby names starting with the letter {L} ({_ng} girls, {_nb} boys, {_nu} unisex), with the meaning, origin and pronunciation of each name.",
         f"/letter/{L.lower()}/", f"""
 <section class="hero">
   <span class="kicker">Letter {L} · {len(group)} names</span>
-  <h1>Names with <span class="hl">{L}</span></h1>
-  <p class="lede">Every name in the database starting with the letter {L} — tap a name for its full meaning.</p>
+  <h1>Baby names starting with <span class="hl">{L}</span></h1>
+  <p class="lede">Every name in the database starting with the letter {L} — {_ng} girl names, {_nb} boy names and {_nu} unisex — tap a name for its full meaning, origin and pronunciation. Choosing by meaning instead? Try the <a href="/guides/">names-that-mean guides</a>, or <a href="/names/">search all {len(NAMES)} names</a>.</p>
 </section>
 <div class="cards">{''.join(name_card(e) for e in group)}</div>
 <section><h2>Other letters</h2>
@@ -882,31 +993,37 @@ PAGES["origins/index.html"] = page(
 </div>
 """, breadcrumb_ld([(BRAND, "/"), ("Origins", "/origins/")]))
 for o, g in origin_groups.items():
+    _nb = sum(1 for e in g if e["gender"] == "M")
+    _ng = sum(1 for e in g if e["gender"] == "F")
+    _nu = sum(1 for e in g if e["gender"] == "U")
     PAGES[f"origin/{slugify(o)}/index.html"] = page(
-        f"{o} baby names — meanings | NameNest",
-        f"{len(g)} baby names of {o} origin, with meaning, gender and pronunciation.",
+        f"{o} Baby Names with Meanings | NameNest",
+        f"{len(g)} baby names of {o} origin ({_ng} girls, {_nb} boys, {_nu} unisex), each with its real meaning, pronunciation, variants and similar names.",
         f"/origin/{slugify(o)}/", f"""
 <section class="hero">
   <span class="kicker">{esc(o)} origin · {len(g)} names</span>
-  <h1><span class="hl">{esc(o)}</span> names</h1>
-  <p class="lede">Every name in the database of {esc(o)} origin — tap a name for its full meaning, pronunciation and similar names.</p>
+  <h1><span class="hl">{esc(o)}</span> baby names</h1>
+  <p class="lede">Every name in the database of {esc(o)} origin — {_ng} girl names, {_nb} boy names and {_nu} unisex — tap a name for its full meaning, pronunciation and similar names. Browse <a href="/origins/">all {len(ORIGINS)} origins</a> or <a href="/names/">search by meaning keyword</a>.</p>
 </section>
 <div class="cards">{''.join(name_card(e) for e in g)}</div>
 """, breadcrumb_ld([(BRAND, "/"), ("Origins", "/origins/"), (f"{o} names", f"/origin/{slugify(o)}/")]))
 
 # ------------------------------------------------------------------ lists
-def list_page(slug, title, desc, kicker, lede, group, extra=""):
+def list_page(slug, title, desc, kicker, lede, group, extra="", path=None, crumb_parent=None):
     items_ld = ('<script type="application/ld+json">' + json.dumps({
         "@context": "https://schema.org", "@type": "ItemList",
+        "numberOfItems": len(group),
         "itemListElement": [{"@type": "ListItem", "position": i + 1,
                              "url": BASE + f"/names/{e['slug']}/", "name": e["name"]}
-                            for i, e in enumerate(group)]}, ensure_ascii=False) + '</script>')
+                            for i, e in enumerate(group[:60])]}, ensure_ascii=False) + '</script>')
     half = (len(group) + 1) // 2 if len(group) >= 8 else len(group)
     mid_slot = '<div class="ad-slot" data-slot="list-mid"></div>' if len(group) >= 8 else ""
     cards_html = ('<div class="cards">' + ''.join(name_card(e) for e in group[:half]) + "</div>"
                   + mid_slot +
                   ('<div class="cards">' + ''.join(name_card(e) for e in group[half:]) + "</div>" if half < len(group) else ""))
-    return page(title, desc, f"/lists/{slug}/", f"""
+    path = path or f"/lists/{slug}/"
+    crumbs = [(BRAND, "/")] + ([crumb_parent] if crumb_parent else []) + [(title.split(' — ')[0].split(' | ')[0], path)]
+    return page(title, desc, path, f"""
 <section class="hero">
   <span class="kicker">{kicker}</span>
   <h1>{esc(title.split(' — ')[0].split(' | ')[0])}</h1>
@@ -914,32 +1031,32 @@ def list_page(slug, title, desc, kicker, lede, group, extra=""):
 </section>
 {extra}
 {cards_html}
-""", items_ld + breadcrumb_ld([(BRAND, "/"), (title.split(' — ')[0], f"/lists/{slug}/")]))
+""", items_ld + breadcrumb_ld(crumbs))
 
 PAGES["lists/biblical-names/index.html"] = list_page(
     "biblical-names",
-    "Biblical Baby Names — Meanings | NameNest",
+    "Biblical Baby Names with Meanings | NameNest",
     f"{len(biblical)} names from the Bible, with the meaning in Hebrew or Greek and the story of each bearer.",
     f"{len(biblical)} names from the Bible",
     "Names that appear in the Bible — patriarchs, prophets, kings, apostles and the women of the biblical story — each with its meaning in the original language and its story.",
     biblical)
 PAGES["lists/short-names/index.html"] = list_page(
     "short-names",
-    "Short Baby Names — Meanings | NameNest",
+    "Short Baby Names with Meanings | NameNest",
     f"{len(short)} short baby names (four letters or fewer) with meaning and origin: punchy, modern and easy to spell.",
     f"{len(short)} names of 4 letters or fewer",
     "Short names are at the top of the charts: they are easy to say, easy to spell, and they pair well with long surnames. Here is every short name in our database, with its meaning.",
     short)
 PAGES["lists/classic-names/index.html"] = list_page(
     "classic-names",
-    "Classic Baby Names — Meanings | NameNest",
+    "Classic Baby Names with Meanings | NameNest",
     f"{len(classic)} classic, timeless baby names with meaning and origin — names that have been loved for centuries.",
     f"{len(classic)} timeless names",
     "Classic names never go out of fashion — they were given to kings, queens, saints and grandparents, and they still sound right on a baby today.",
     classic)
 PAGES["lists/nature-names/index.html"] = list_page(
     "nature-names",
-    "Nature Baby Names — Meanings | NameNest",
+    "Nature Baby Names with Meanings | NameNest",
     f"{len(nature)} nature baby names: flowers, trees, rivers, animals, seasons and stars, each with its meaning.",
     f"{len(nature)} names from nature",
     "Names drawn from the natural world — flowers and trees, rivers and seas, birds, seasons and the night sky.",
@@ -949,18 +1066,43 @@ girls = [e for e in NAMES if e["gender"] == "F"]
 boys = [e for e in NAMES if e["gender"] == "M"]
 PAGES["lists/girl-names/index.html"] = list_page(
     "girl-names",
-    "Girl Names A–Z — Meanings | NameNest",
+    "Baby Girl Names A–Z with Meanings | NameNest",
     f"All {len(girls)} girl names in the database, A to Z, with meaning, origin and pronunciation.",
     f"{len(girls)} girl names",
     "Every girl's name in the database, in alphabetical order — from biblical classics to the names topping the US charts.",
     girls)
 PAGES["lists/boy-names/index.html"] = list_page(
     "boy-names",
-    "Boy Names A–Z — Meanings | NameNest",
+    "Baby Boy Names A–Z with Meanings | NameNest",
     f"All {len(boys)} boy names in the database, A to Z, with meaning, origin and pronunciation.",
     f"{len(boys)} boy names",
     "Every boy's name in the database, in alphabetical order — from patriarchs and kings to the names topping the US charts.",
     boys)
+
+unisex = [e for e in NAMES if e["gender"] == "U"]
+PAGES["lists/unisex-names/index.html"] = list_page(
+    "unisex-names",
+    "Unisex Baby Names with Meanings | NameNest",
+    f"{len(unisex)} unisex, gender-neutral baby names used for boys and girls, each with its meaning, origin and pronunciation.",
+    f"{len(unisex)} gender-neutral names",
+    "Names used for both boys and girls — every unisex name in the database, in alphabetical order, each with its real meaning and origin. Where US Social Security data ranks a name for boys, for girls or for both, the name page shows the official figures.",
+    unisex)
+virtue = [e for e in NAMES if "virtue" in e["tags"].split()]
+PAGES["lists/virtue-names/index.html"] = list_page(
+    "virtue-names",
+    "Virtue Baby Names with Meanings | NameNest",
+    f"{len(virtue)} virtue baby names that carry a quality — grace, faith, kindness, courage — each with its meaning and origin.",
+    f"{len(virtue)} names carrying a quality",
+    "Virtue names carry a quality the parents hope for — a tradition with roots in Puritan England (Grace, Faith) and in many older languages besides. Every virtue name in the database is here, with the meaning that earns it the label; see also our guides to <a href=\"/guides/names-that-mean-grace/\">names that mean grace</a> and <a href=\"/guides/names-that-mean-brave/\">names that mean brave</a>.",
+    virtue)
+royal = [e for e in NAMES if "royal" in e["tags"].split()]
+PAGES["lists/royal-names/index.html"] = list_page(
+    "royal-names",
+    "Royal Baby Names with Meanings | NameNest",
+    f"{len(royal)} royal baby names borne by kings, queens and royal houses across history, each with its meaning and origin.",
+    f"{len(royal)} names of kings and queens",
+    "Names borne by kings, queens and royal houses — from biblical monarchs to the crowns of Europe and beyond. Every royal name in the database, with its meaning, origin and the famous bearers we could verify.",
+    royal)
 
 trend_extra = f"""
 <section>
@@ -986,6 +1128,138 @@ PAGES["lists/trending-names/index.html"] = list_page(
     "Official US data · Social Security Administration",
     "These are the names America is actually choosing — the official Social Security rankings, not guesses. Tap any name for its meaning, origin and pronunciation.",
     trend_group, extra=trend_extra)
+
+
+# ------------------------------------------------------------------ guides
+def guide_article(title, desc, path, kicker, h1, body, faq):
+    faq_ld = ('<script type="application/ld+json">' + json.dumps({
+        "@context": "https://schema.org", "@type": "FAQPage",
+        "mainEntity": [{"@type": "Question", "name": q,
+                        "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
+        ensure_ascii=False) + '</script>')
+    art_ld = ('<script type="application/ld+json">' + json.dumps({
+        "@context": "https://schema.org", "@type": "Article", "headline": h1,
+        "description": desc, "image": BASE + "/assets/og.png", "inLanguage": "en",
+        "dateModified": "2026-12-11",
+        "author": {"@type": "Organization", "name": BRAND, "url": BASE + "/"},
+        "publisher": {"@type": "Organization", "name": BRAND, "url": BASE + "/"},
+        "mainEntityOfPage": BASE + path}, ensure_ascii=False) + '</script>')
+    faq_html = ('<section><h2>Frequently asked questions</h2>' +
+                "".join(f"<h3>{esc(q)}</h3><p>{esc(a)}</p>" for q, a in faq) + "</section>")
+    return page(title, desc, path, f"""
+<nav class="crumbs"><a href="/">Home</a> › <a href="/guides/">Guides</a> › <strong>{esc(h1)}</strong></nav>
+<section class="hero">
+  <span class="kicker">{kicker}</span>
+  <h1>{esc(h1)}</h1>
+</section>
+{body}
+{faq_html}
+""", faq_ld + art_ld + breadcrumb_ld([(BRAND, "/"), ("Guides", "/guides/"), (h1, path)]))
+
+
+PAGES["guides/index.html"] = page(
+    "Baby Name Guides — Choosing & Meanings | NameNest",
+    "Practical baby-name guides from NameNest: how to choose a name, how to pick a middle name, and names grouped by meaning — light, love, peace, gift and more.",
+    "/guides/", f"""
+<section class="hero">
+  <span class="kicker">Guides</span>
+  <h1>Baby name <span class="hl">guides</span></h1>
+  <p class="lede">How to choose well — and names grouped by the meaning you want to give. Every count on these pages is recomputed from the {len(NAMES)}-name database, and every meaning is the same checked etymology published on the name pages.</p>
+</section>
+<div class="cards">
+  <a class="card" href="/guides/how-to-choose-a-baby-name/"><span class="card-title">How to choose a baby name</span><span class="card-ex">A calm, practical method: meaning first, then sound, spelling, popularity and the surname test.</span><span class="card-go">Read the guide →</span></a>
+  <a class="card" href="/guides/choosing-a-middle-name/"><span class="card-title">Choosing a middle name</span><span class="card-ex">Balance, honour names, initials and flow — with real pairings from the database.</span><span class="card-go">Read the guide →</span></a>
+  {''.join(f'<a class="card" href="/guides/names-that-mean-{w}/"><span class="card-title">Names that mean {w}</span><span class="card-ex">{len(MEANING_GROUPS[w])} names — e.g. {", ".join(esc(x["name"]) for x in MEANING_GROUPS[w][:4])}.</span><span class="card-go">See the guide →</span></a>' for w, _words, _ex, _note in MEANING_GUIDES)}
+</div>
+<section>
+  <h2>More ways to browse</h2>
+  <p><a href="/lists/girl-names/">Baby girl names A–Z</a> · <a href="/lists/boy-names/">Baby boy names A–Z</a> · <a href="/lists/unisex-names/">Unisex names</a> · <a href="/lists/biblical-names/">Biblical names</a> · <a href="/lists/trending-names/">Trending names (SSA)</a> · <a href="/origins/">Names by origin</a> · <a href="/sibling-matcher/">Sibling name matcher</a></p>
+</section>
+""", breadcrumb_ld([(BRAND, "/"), ("Guides", "/guides/")]))
+
+PAGES["guides/how-to-choose-a-baby-name/index.html"] = guide_article(
+    "How to Choose a Baby Name — A Practical Guide",
+    "How to choose a baby name you will still love in twenty years: start with meaning, test the sound with your surname, check spelling, popularity and initials.",
+    "/guides/how-to-choose-a-baby-name/", "Guide · Choosing a name",
+    "How to choose a baby name", f"""
+<section>
+  <p class="lede">A name is the one gift your child will use every day of their life. This guide is the method we would give a friend: meaning first, then sound, spelling, popularity and the practical tests — using the free tools on this site at each step.</p>
+  <h2>1. Start with the meaning, not the sound</h2>
+  <p>Most parents fall for a sound, then look the meaning up afterwards — and sometimes get a surprise. Reverse it. Decide what you want the name to carry, then browse names that genuinely carry it: <a href="/guides/names-that-mean-light/">names that mean light</a>, <a href="/guides/names-that-mean-peace/">peace</a>, <a href="/guides/names-that-mean-strength/">strength</a>, <a href="/guides/names-that-mean-gift/">gift</a> and the other <a href="/guides/">meaning guides</a> collect exactly those names from our database. You can also <a href="/names/">search by meaning keyword</a> — type “light”, “strong” or “gift” in the meaning box.</p>
+  <p>Check the meaning properly. Many name sites invent a pretty story, or attach a “lucky number” and numerology chart. A name's real meaning is its history in a language; where scholars debate it, an honest page says so. That is the standard every one of our {len(NAMES)} name pages is held to.</p>
+  <h2>2. Say it out loud — with the surname</h2>
+  <p>Say the full name as a teacher, a doctor's receptionist and a wedding announcer would. Listen for awkward rhymes, swallowed syllables where the first name ends and the surname begins, and initials that spell something unfortunate. Tap “Hear the name” on any name page to hear it spoken, and check the pronunciation guide — capital letters mark the stressed syllable.</p>
+  <h2>3. Check the spelling burden</h2>
+  <p>A name your child must spell out on every phone call is a small tax paid for life. That does not rule out distinctive spellings, but choose them knowingly. Each name page lists its variants and spellings, so you can see the standard form and its alternatives side by side.</p>
+  <h2>4. Decide how popular is too popular</h2>
+  <p>Popularity is a preference, not a quality score — a top-10 name is top-10 because thousands of parents loved it too. What matters is choosing with your eyes open. Our <a href="/lists/trending-names/">trending list</a> uses official US Social Security Administration data, and each name page in the SSA top 200 for 2020–2025 shows its real rank and how many American babies received it. A name with no ranking shown is outside that top 200 — we would rather show nothing than invent a number.</p>
+  <h2>5. Think about siblings and the middle name</h2>
+  <p>If this is not your first child, say the names together: similar length and rhythm usually sit well, and so does a shared origin or style. Our <a href="/sibling-matcher/">sibling matcher</a> computes exactly that from the published data. For the middle name, see <a href="/guides/choosing-a-middle-name/">choosing a middle name</a>.</p>
+  <h2>6. Shortlist, compare, then live with it</h2>
+  <p>Save your favourites with “Save to my shortlist” on any name page, then compare them side by side — meaning, origin, pronunciation and popularity — on <a href="/shortlist/">your shortlist</a> (kept only on your device). Then use the leading name for a week: introduce the bump by it, sign a pretend birthday card with it. The right name usually stops feeling like a decision and starts feeling like a fact.</p>
+</section>
+""", [
+    ("How many names should be on a shortlist?",
+     "Three to five is a comfortable number: enough to have a real choice if the baby does not suit the favourite, few enough to compare properly. Our shortlist page compares meaning, origin, pronunciation and US popularity side by side."),
+    ("Is a popular name a bad choice?",
+     "No. Popularity only means many other parents loved the same name. Check the official SSA ranking on the name page, decide whether sharing a classroom with another Olivia or Liam bothers you, and choose knowingly either way."),
+    ("Should the meaning of a name matter?",
+     "It is the part of the name that lasts longest — your child will look it up one day. Choosing a meaning you can proudly explain, from real etymology rather than an invented story or a numerology chart, is worth the few minutes it takes."),
+])
+
+PAGES["guides/choosing-a-middle-name/index.html"] = guide_article(
+    "Choosing a Middle Name — Balance & Flow | NameNest",
+    "How to choose a middle name that flows with the first name: length balance, honour names, initials, and real pairings from the NameNest database.",
+    "/guides/choosing-a-middle-name/", "Guide · Middle names",
+    "Choosing a middle name", f"""
+<section>
+  <p class="lede">The middle name is where you can honour family, balance the rhythm of a long first name with a short one (or the reverse), or use the name you love but would not quite put first. Here is how to choose one that works.</p>
+  <h2>Balance the length</h2>
+  <p>The most reliable pattern is contrast: a long first name takes a short middle name, and a short first name can carry a longer one. From our database, for example: <a href="/names/olivia/">Olivia</a> <a href="/names/grace/">Grace</a>, <a href="/names/liam/">Liam</a> <a href="/names/alexander/">Alexander</a>, <a href="/names/charlotte/">Charlotte</a> <a href="/names/rose/">Rose</a>, <a href="/names/noah/">Noah</a> <a href="/names/james/">James</a>. These are illustrations of the rhythm, not rankings — say your own combinations aloud with the surname and listen for the stress pattern.</p>
+  <h2>Honour names</h2>
+  <p>A grandparent's or parent's name as the middle name is the oldest tradition there is, and it frees the first name to be entirely the child's own. If the honour name feels dated in full, a variant can carry the same root — each name page lists variants, so you can trace, for example, how <a href="/names/elizabeth/">Elizabeth</a> and <a href="/names/eliza/">Eliza</a> connect before deciding.</p>
+  <h2>Meaning pairs</h2>
+  <p>Some parents pair meanings deliberately — a first name meaning “light” with a middle name meaning “gift”, for instance. The <a href="/guides/">names-that-mean guides</a> make this easy: pick the first name from one guide and the middle name from another, and check both meanings on their pages.</p>
+  <h2>The practical checks</h2>
+  <ul class="notes">
+    <li><strong>Initials:</strong> write out all three initials and check they do not spell anything you would regret on a school bag.</li>
+    <li><strong>Flow:</strong> avoid a middle name that starts with the same sound the first name ends with, unless you like the echo.</li>
+    <li><strong>Two middles:</strong> perfectly legal in most places and a good way to honour both sides of a family — just check the full string fits on forms.</li>
+    <li><strong>Say it in full:</strong> the complete name, out loud, as it will be read at graduations.</li>
+  </ul>
+  <p>Still deciding the first name? Start with <a href="/guides/how-to-choose-a-baby-name/">how to choose a baby name</a>, save candidates to <a href="/shortlist/">your shortlist</a>, and compare them side by side.</p>
+</section>
+""", [
+    ("What middle name goes with a long first name?",
+     "A short one usually flows best — one syllable after three or four. Olivia Grace and Charlotte Rose are classic examples of the pattern; our short-names list collects every name of four letters or fewer in the database."),
+    ("Can a middle name honour a grandparent without using their exact name?",
+     "Yes. A variant or a name sharing the same root honours the same person in a fresher form. Each name page lists its variants and spellings so you can trace the family of forms."),
+    ("Do middle names need a good meaning too?",
+     "Your child will look it up one day, so it is worth checking. Every name page here gives the real etymology — no invented meanings and no numerology."),
+])
+
+for _w, _words, _ex, _note in MEANING_GUIDES:
+    _g = MEANING_GROUPS[_w]
+    _ng = sum(1 for e in _g if e["gender"] == "F")
+    _nb = sum(1 for e in _g if e["gender"] == "M")
+    _nu = sum(1 for e in _g if e["gender"] == "U")
+    _origins = sorted({e["origin"] for e in _g})
+    _extra = f"""
+<section>
+  <h2>How this list was built</h2>
+  <p>{esc(_note)}</p>
+  <p>The list holds <strong>{len(_g)} names</strong> — {_ng} for girls, {_nb} for boys and {_nu} unisex — from {len(_origins)} origins ({esc(", ".join(_origins))}). It is recomputed from the published meaning of every name in the database each time the site is built, so the count can never drift from the pages below. Tap any name for its full meaning, pronunciation, variants and US popularity.</p>
+  <p>Want a wider net? <a href="/names/">Search all {len(NAMES)} names by meaning keyword</a>, or browse the other <a href="/guides/">meaning guides</a>.</p>
+</section>
+"""
+    PAGES[f"guides/names-that-mean-{_w}/index.html"] = list_page(
+        f"names-that-mean-{_w}",
+        f"Names That Mean {_w.capitalize()} — Meanings | NameNest",
+        f"{len(_g)} baby names that mean {_w} ({_ng} girls, {_nb} boys, {_nu} unisex), each with its real meaning, origin and pronunciation — no invented meanings.",
+        f"{len(_g)} names meaning {_w}",
+        f"Every name in our database whose published meaning carries “{_w}” — checked etymology only, with names that merely touch the idea in a story left out and the reason stated below.",
+        _g, extra=_extra, path=f"/guides/names-that-mean-{_w}/",
+        crumb_parent=("Guides", "/guides/"))
 
 # ------------------------------------------------------------------ shortlist
 PAGES["shortlist/index.html"] = page(
@@ -1185,17 +1459,21 @@ def main():
             "r": {g: POP[e["slug"]][g][0] for g in POP.get(e["slug"], {})},
             "v": [norm(v) for v in e["variants"]]} for e in NAMES]
     write("assets/js/search-index.js",
-          "window.NAMES_INDEX = " + json.dumps(idx, ensure_ascii=False) + ";\n")
+          "window.NAMES_INDEX = " + json.dumps(idx, ensure_ascii=False, separators=(",", ":")) + ";\n")
     urls = ["/", "/names/", "/sibling-matcher/", "/origins/", "/about/", "/privacy/",
-            "/lists/biblical-names/", "/lists/short-names/", "/lists/classic-names/",
-            "/lists/nature-names/", "/lists/trending-names/", "/lists/girl-names/",
-            "/lists/boy-names/"]
+            "/guides/", "/guides/how-to-choose-a-baby-name/",
+            "/guides/choosing-a-middle-name/"]
+    urls += [f"/guides/names-that-mean-{w}/" for w, _words, _ex, _note in MEANING_GUIDES]
+    urls += ["/lists/biblical-names/", "/lists/short-names/", "/lists/classic-names/",
+             "/lists/nature-names/", "/lists/trending-names/", "/lists/girl-names/",
+             "/lists/boy-names/", "/lists/unisex-names/", "/lists/virtue-names/",
+             "/lists/royal-names/"]
     urls += [f"/letter/{l.lower()}/" for l in LETTERS]
     urls += [f"/origin/{slugify(o)}/" for o in ORIGINS]
     urls += [f"/names/{e['slug']}/" for e in NAMES]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    sm += [f"<url><loc>{BASE}{u}</loc></url>" for u in urls]
+    sm += [f"<url><loc>{BASE}{u}</loc><lastmod>2026-12-11</lastmod></url>" for u in urls]
     sm.append("</urlset>")
     write("sitemap.xml", "\n".join(sm) + "\n")
     write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n")
