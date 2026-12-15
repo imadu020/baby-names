@@ -6,7 +6,7 @@ UK, Canada and Australia. The English sister of Nomes do Brasil
 (Portuguese, Brazil).
 
 - **Brand:** NameNest · **Colour:** hard royal purple `#6A1B9A` on pure white
-- **Expected URL:** https://baby-names-e4f.pages.dev (Cloudflare Pages, pending the launch sitting)
+- **Live:** https://baby-names-e4f.pages.dev — rare & unique names guide: https://baby-names-e4f.pages.dev/guides/rare-unique-baby-names/
 - **Data:** `data_names.py` — 1,144 curated entries (name, gender, origin,
   meaning, pronunciation respelling, variants, verified famous bearers, tags)
 - **Popularity:** real US Social Security Administration data — Top 200
@@ -93,3 +93,6 @@ from published meanings with stated exclusions); similar-name link
 rotation (inbound per name 3–166 → 5–25); query-led titles; schema/head
 fixes; sitemap lastmod. GSC/Bing registration still parked (metas in
 head); Adsterra keys still do not exist — slots stay empty.
+
+## Fleet slot 15 Dec 2026
+Rare & unique baby names guide + picker live (rarity = outside SSA 2020–2025 top 200; 747 names recomputed at build). Muslim naming guide and homepage Answer-in-10 integrated into build.py (were hand-injected orphans a rebuild would wipe); og:image now the 13 Dec logo image site-wide via the generator.

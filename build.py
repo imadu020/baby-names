@@ -199,6 +199,8 @@ def head(title, desc, path, ld_extra="", noindex=False):
         ld = '<script type="application/ld+json">' + json.dumps(
             {"@context": "https://schema.org", "@type": "WebSite",
              "name": BRAND, "url": BASE + "/", "inLanguage": "en",
+             "publisher": {"@type": "Organization", "name": BRAND,
+                           "logo": {"@type": "ImageObject", "url": BASE + "/logo.png"}},
              "potentialAction": {"@type": "SearchAction",
                                  "target": BASE + "/names/?q={search_term_string}",
                                  "query-input": "required name=search_term_string"}}) + '</script>' 
@@ -219,7 +221,7 @@ def head(title, desc, path, ld_extra="", noindex=False):
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{BASE}/assets/og.png">
+<meta property="og:image" content="{BASE}/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="NameNest — baby name meanings, honestly told">
@@ -227,7 +229,7 @@ def head(title, desc, path, ld_extra="", noindex=False):
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{esc(title)}">
 <meta name="twitter:description" content="{esc(desc)}">
-<meta name="twitter:image" content="{BASE}/assets/og.png">
+<meta name="twitter:image" content="{BASE}/og-image.png">
 <meta name="twitter:image:alt" content="NameNest — baby name meanings, honestly told">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -776,7 +778,7 @@ PAGES["index.html"] = page(
   <div class="cards">
     {''.join(f'<a class="card" href="/guides/names-that-mean-{w}/"><span class="card-title">Names that mean {w}</span><span class="card-ex">{len(MEANING_GROUPS[w])} names — e.g. {", ".join(esc(x["name"]) for x in MEANING_GROUPS[w][:4])}.</span><span class="card-go">See the guide →</span></a>' for w, _words, _ex, _note in MEANING_GUIDES)}
   </div>
-  <p><a href="/guides/how-to-choose-a-baby-name/">How to choose a baby name →</a> · <a href="/guides/choosing-a-middle-name/">Choosing a middle name →</a> · <a href="/guides/">All guides →</a></p>
+  <p><a href="/guides/how-to-choose-a-baby-name/">How to choose a baby name →</a> · <a href="/guides/choosing-a-middle-name/">Choosing a middle name →</a> · <a href="/guides/rare-unique-baby-names/">Rare &amp; unique baby names →</a> · <a href="/guides/">All guides →</a></p>
 </section>
 <section class="band band-tint bleed">
   <span class="eyebrow">A to Z</span>
@@ -784,6 +786,16 @@ PAGES["index.html"] = page(
   <p class="az">{' · '.join(f'<a href="/letter/{l.lower()}/">{l}</a>' for l in LETTERS)}</p>
 </section>
 {FAQ_HTML}
+<section class="band">
+  <span class="eyebrow">Answer in 10 seconds</span>
+  <h2>When should a Muslim baby be named?</h2>
+  <p>Many families name the baby on the seventh day, often with the aqiqah. Naming earlier is also practised. If you want a religious ruling for your situation, ask a scholar you trust.</p>
+  <h3>What makes a name an Islamic name?</h3>
+  <p>Mainly a good meaning and respectful associations. It does not have to be Arabic — names from many languages are used by Muslim families.</p>
+  <h3>What are good Quranic names for a baby girl or boy?</h3>
+  <p>Start with names whose meaning you love, then check whether the name appears in the Qur’an using a trusted source. Our Arabic-origin list gives meaning and pronunciation for each name.</p>
+  <p><a href="/guides/when-should-muslim-baby-be-named/">Read the Islamic naming guide →</a> · <a href="/origin/arabic/">Arabic-origin names</a> · <a href="/names/aisha/">Aisha — meaning</a> · <a href="/names/fatima/">Fatima — meaning</a></p>
+</section>
 {CLOSING}
 """, FAQ_LD, scripts='<script src="/assets/js/search-index.js" defer></script><script src="/assets/js/app.js" defer></script>')
 
@@ -843,7 +855,7 @@ for e in NAMES:
         "@context": "https://schema.org", "@type": "Article",
         "headline": f"{e['name']} name meaning",
         "description": e["meaning"],
-        "image": BASE + "/assets/og.png",
+        "image": BASE + "/og-image.png",
         "inLanguage": "en",
         "dateModified": "2026-12-11",
         "author": {"@type": "Organization", "name": BRAND, "url": BASE + "/"},
@@ -1139,7 +1151,7 @@ def guide_article(title, desc, path, kicker, h1, body, faq):
         ensure_ascii=False) + '</script>')
     art_ld = ('<script type="application/ld+json">' + json.dumps({
         "@context": "https://schema.org", "@type": "Article", "headline": h1,
-        "description": desc, "image": BASE + "/assets/og.png", "inLanguage": "en",
+        "description": desc, "image": BASE + "/og-image.png", "inLanguage": "en",
         "dateModified": "2026-12-11",
         "author": {"@type": "Organization", "name": BRAND, "url": BASE + "/"},
         "publisher": {"@type": "Organization", "name": BRAND, "url": BASE + "/"},
@@ -1168,6 +1180,8 @@ PAGES["guides/index.html"] = page(
 </section>
 <div class="cards">
   <a class="card" href="/guides/how-to-choose-a-baby-name/"><span class="card-title">How to choose a baby name</span><span class="card-ex">A calm, practical method: meaning first, then sound, spelling, popularity and the surname test.</span><span class="card-go">Read the guide →</span></a>
+  <a class="card" href="/guides/rare-unique-baby-names/"><span class="card-title">Rare &amp; unique baby names</span><span class="card-ex">Uncommon names that are still easy to say and spell — with a picker built from real SSA popularity data.</span><span class="card-go">Find a rare name →</span></a>
+  <a class="card" href="/guides/when-should-muslim-baby-be-named/"><span class="card-title">When should a Muslim baby be named?</span><span class="card-ex">The seventh day, aqiqah, and what makes a name Islamic — general information, not a religious ruling.</span><span class="card-go">Read the guide →</a>
   <a class="card" href="/guides/choosing-a-middle-name/"><span class="card-title">Choosing a middle name</span><span class="card-ex">Balance, honour names, initials and flow — with real pairings from the database.</span><span class="card-go">Read the guide →</span></a>
   {''.join(f'<a class="card" href="/guides/names-that-mean-{w}/"><span class="card-title">Names that mean {w}</span><span class="card-ex">{len(MEANING_GROUPS[w])} names — e.g. {", ".join(esc(x["name"]) for x in MEANING_GROUPS[w][:4])}.</span><span class="card-go">See the guide →</span></a>' for w, _words, _ex, _note in MEANING_GUIDES)}
 </div>
@@ -1236,6 +1250,141 @@ PAGES["guides/choosing-a-middle-name/index.html"] = guide_article(
      "Yes. A variant or a name sharing the same root honours the same person in a fresher form. Each name page lists its variants and spellings so you can trace the family of forms."),
     ("Do middle names need a good meaning too?",
      "Your child will look it up one day, so it is worth checking. Every name page here gives the real etymology — no invented meanings and no numerology."),
+])
+
+
+# Rare/unique guide (15 Dec 2026 fleet slot): rarity is DEFINED from
+# published data only — a name counts as rare here when it is outside
+# the SSA 2020-2025 top 200 for its gender (no POP entry). Counts and
+# picker pools are recomputed at build time, never hand-typed.
+RARE = [e for e in NAMES if e["slug"] not in POP]
+RARE_F = [e for e in RARE if e["gender"] == "F"]
+RARE_M = [e for e in RARE if e["gender"] == "M"]
+RARE_U = [e for e in RARE if e["gender"] == "U"]
+def _rare_pool(group, tag=None, short=False):
+    pool = [e for e in group if (tag is None or tag in e["tags"].split())
+            and (not short or len(e["name"].replace(" ", "")) <= 5)]
+    return [{"n": e["name"], "s": e["slug"], "o": e["origin"],
+             "m": e["meaning"][:90], "p": e["pron"]} for e in pool]
+RARE_POOLS = {
+    "F-any": _rare_pool(RARE_F), "M-any": _rare_pool(RARE_M), "U-any": _rare_pool(RARE_U),
+    "F-short": _rare_pool(RARE_F, short=True), "M-short": _rare_pool(RARE_M, short=True),
+    "U-short": _rare_pool(RARE_U, short=True),
+    "F-nature": _rare_pool(RARE_F, "nature"), "M-nature": _rare_pool(RARE_M, "nature"),
+    "U-nature": _rare_pool(RARE_U, "nature"),
+    "F-classic": _rare_pool(RARE_F, "classic"), "M-classic": _rare_pool(RARE_M, "classic"),
+    "U-classic": _rare_pool(RARE_U, "classic"),
+    "F-virtue": _rare_pool(RARE_F, "virtue"), "M-virtue": _rare_pool(RARE_M, "virtue"),
+    "U-virtue": _rare_pool(RARE_U, "virtue"),
+}
+PAGES["guides/rare-unique-baby-names/index.html"] = guide_article(
+    "Rare & Unique Baby Names That Aren't Weird | NameNest",
+    f"{len(RARE)} uncommon baby names outside the US SSA top 200, with real meanings — plus a picker for rare girl, boy and unisex names that are easy to say.",
+    "/guides/rare-unique-baby-names/", "Guide · Rare names",
+    "Rare & unique baby names that aren't weird", f"""
+<section>
+  <p class="lede">The sweet spot most parents want: a name your child will not share with three classmates, that nobody has to spell twice. This guide defines “rare” honestly, then lets you pick from real uncommon names with checked meanings.</p>
+  <h2>Answer in 10 seconds</h2>
+  <p><strong>What makes a name unique?</strong> Rare in real birth data, meaningful, easy to say after hearing it once, and suitable for an adult as well as a baby. <strong>How rare is too rare?</strong> If people cannot spell it after hearing it, or you must explain it every time, the rarity is costing your child daily effort — test it out loud before you commit.</p>
+  <h2>How “rare” is measured on this page</h2>
+  <p>We do not guess. A name counts as rare here only when it sits <strong>outside the US Social Security Administration top 200 for 2020–2025</strong> for its gender. That gives <strong>{len(RARE)} rare names</strong> in our {len(NAMES)}-name database — {len(RARE_F)} for girls, {len(RARE_M)} for boys and {len(RARE_U)} unisex. Outside the top 200 does not mean nobody uses it; it means it was not among the 200 most-given names of that gender in the US over those years. A name can be rare in the US and common in another country — check the origin on its page.</p>
+  <h2>Find a rare name</h2>
+  <p>Choose who it is for and a style. The picker draws only from the rare pool above; every result links to its full meaning, origin and pronunciation. Your pick is saved on this device only.</p>
+  <div class="searchbox" role="group" aria-label="Rare name picker">
+    <label for="rare-gender">For</label>
+    <div class="searchrow">
+      <select id="rare-gender"><option value="F">A girl</option><option value="M">A boy</option><option value="U">Either (unisex)</option></select>
+      <select id="rare-style"><option value="any">Any style</option><option value="short">Short (5 letters or fewer)</option><option value="nature">Nature</option><option value="classic">Classic</option><option value="virtue">Virtue / quality</option></select>
+      <button type="button" id="rare-go">Show me a rare name</button>
+    </div>
+    <div id="rare-out" aria-live="polite"><p>Tap the button — a rare name with its real meaning will appear here.</p></div>
+    <p><button type="button" class="btn dark" id="rare-copy">Copy this pick</button></p>
+  </div>
+  <script>
+  var RARE_POOLS = {json.dumps(RARE_POOLS, ensure_ascii=False)};
+  (function() {{
+    var out = document.getElementById('rare-out'), last = null;
+    try {{ var saved = JSON.parse(localStorage.getItem('namenest-rare-pick') || 'null'); if (saved) {{ last = saved; render(saved, true); }} }} catch (e) {{}}
+    function render(x, wasSaved) {{
+      out.innerHTML = '<p><strong><a href="/names/' + x.s + '/">' + x.n + '</a></strong> · ' + x.o + ' · pronounced ' + x.p + '</p><p>' + x.m + '…</p>' + (wasSaved ? '<p><small>Your saved pick on this device.</small></p>' : '');
+    }}
+    document.getElementById('rare-go').addEventListener('click', function() {{
+      var key = document.getElementById('rare-gender').value + '-' + document.getElementById('rare-style').value;
+      var pool = RARE_POOLS[key] || [];
+      if (!pool.length) {{ out.innerHTML = '<p>No rare names in that exact mix in our database — try “Any style”.</p>'; last = null; return; }}
+      last = pool[Math.floor(Math.random() * pool.length)];
+      render(last, false);
+      try {{ localStorage.setItem('namenest-rare-pick', JSON.stringify(last)); }} catch (e) {{}}
+    }});
+    document.getElementById('rare-copy').addEventListener('click', function() {{
+      if (!last) {{ out.innerHTML = '<p>Pick a name first, then copy it.</p>'; return; }}
+      var text = last.n + ' — ' + last.m + ' (' + last.o + ') https://baby-names-e4f.pages.dev/names/' + last.s + '/';
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+      out.innerHTML += '<p><small>Copied.</small></p>';
+    }});
+  }})();
+  </script>
+  <h2>Popular vs rare — an honest comparison</h2>
+  <div style="overflow-x:auto"><table>
+    <tr><th></th><th>Popular (SSA top 200)</th><th>Rare (outside SSA top 200)</th></tr>
+    <tr><th>Classroom</th><td>May share the name with classmates</td><td>Unlikely to share it in the US</td></tr>
+    <tr><th>Spelling</th><td>Usually known without asking</td><td>Depends — choose a spelling people can guess</td></tr>
+    <tr><th>Meaning</th><td>Same checked etymology either way</td><td>Same checked etymology either way</td></tr>
+    <tr><th>Our honest limit</th><td colspan="2">Popularity here is US SSA 2020–2025 data only. It says nothing about other countries, and rarity never makes a meaning “luckier” — we publish no numerology.</td></tr>
+  </table></div>
+  <h2>The one-hearing test</h2>
+  <ul class="notes">
+    <li><strong>Say it once</strong> to three people and ask them to write it. If all three get it right, teachers will too.</li>
+    <li><strong>Say the full name</strong> with your surname, as a teacher and as an announcer would.</li>
+    <li><strong>Check the meaning properly</strong> on the name page — real etymology, debated origins stated, nothing invented.</li>
+    <li><strong>Still love a popular name?</strong> Use it as the first name and put the rare one in the middle — see <a href="/guides/choosing-a-middle-name/">choosing a middle name</a>.</li>
+  </ul>
+  <p>Browse more: <a href="/lists/short-names/">short names</a> · <a href="/lists/nature-names/">nature names</a> · <a href="/lists/unisex-names/">unisex names</a> · <a href="/lists/trending-names/">trending names (SSA)</a> · <a href="/guides/how-to-choose-a-baby-name/">how to choose a baby name</a> · <a href="/shortlist/">your shortlist</a></p>
+  <p class="small">Free · No sign-up · Picker runs on your device · Meanings and origins only — no lucky numbers, no numerology.</p>
+</section>
+""", [
+    ("What makes a baby name unique?",
+     "Rare in real birth data, with a meaning your child can proudly explain, easy to pronounce after hearing it once, and suitable for an adult as well as a baby."),
+    ("How do you know a name is rare?",
+     f"On this page, rare means outside the US Social Security Administration top 200 for 2020-2025 for that gender. That gives {len(RARE)} rare names in our database — {len(RARE_F)} girl, {len(RARE_M)} boy and {len(RARE_U)} unisex names."),
+    ("Is a rare name better than a popular name?",
+     "Neither is better. Popular names are easy to spell and familiar; rare names are distinctive but must pass the one-hearing spelling test. Choose with real popularity data, not a guess."),
+])
+
+# Muslim naming guide integrated into the generator 15 Dec 2026
+# (was a hand-injected orphan page from 12 Dec; a rebuild would have
+# wiped it). Content preserved; general information, not a ruling.
+PAGES["guides/when-should-muslim-baby-be-named/index.html"] = guide_article(
+    "When Should a Muslim Baby Be Named? Islamic Naming Guide",
+    "When to name a Muslim baby, what makes a name Islamic, and how to choose a good-meaning name — with Arabic-origin names to browse.",
+    "/guides/when-should-muslim-baby-be-named/", "Guide · Islamic naming",
+    "When should a Muslim baby be named?", """
+<section>
+  <p class="lede">The short answer: many Muslim families name their baby on the seventh day, often alongside the aqiqah, but naming earlier is also practised. What matters most is choosing a name with a good meaning. This guide explains the common practice honestly — it is general information, not a religious ruling.</p>
+  <h2>The seventh day — common practice, not the only option</h2>
+  <p>Islamic tradition commonly associates naming with the seventh day after birth, the day many families also hold the aqiqah. Other families name the baby on the day of birth or soon after. Both practices exist among Muslims, so treat the seventh day as a well-known custom to discuss with your family and, if you want a ruling, a scholar you trust — not as a deadline this website can set for you.</p>
+  <h2>What makes a name an Islamic name?</h2>
+  <p>An Islamic name is not defined by language alone. A name can be Arabic, Persian, Turkish, Urdu or from another language entirely. Families usually look for three things:</p>
+  <ul class="notes">
+    <li>A good, clear meaning you would be happy for your child to carry.</li>
+    <li>No bad or mocking meaning in any language your child will live in.</li>
+    <li>Respectful associations — many parents choose names of prophets, companions and righteous people, or names mentioned in the Qur’an.</li>
+  </ul>
+  <p>Check the meaning and pronunciation on the name page before you decide, and say the full name out loud with your family name.</p>
+  <h2>Qur’anic names vs Arabic names</h2>
+  <p>“Qur’anic name” usually means a name that appears in the Qur’an. “Arabic name” only describes the language of origin — not every Arabic name appears in the Qur’an, and appearing in the Qur’an does not by itself tell you the meaning. Browse our <a href="/origin/arabic/">Arabic-origin names</a> for meaning and pronunciation, then verify any religious claim against a source you trust.</p>
+  <p><a href="/origin/arabic/">Arabic-origin names</a> · <a href="/guides/how-to-choose-a-baby-name/">How to choose a baby name</a> · <a href="/names/aisha/">Aisha — meaning</a> · <a href="/names/fatima/">Fatima — meaning</a> · <a href="/shortlist/">Your shortlist</a></p>
+  <p class="small">Free · No sign-up · Meanings and origins only — no lucky numbers, no numerology.</p>
+</section>
+""", [
+    ("When should a Muslim baby be named?",
+     "Many families name the baby on the seventh day, often with the aqiqah. Naming earlier is also practised. If you want a religious ruling for your situation, ask a scholar you trust."),
+    ("What makes a name an Islamic name?",
+     "Mainly a good meaning and respectful associations. It does not have to be Arabic — names from many languages are used by Muslim families."),
+    ("What are good Quranic names for a baby girl or boy?",
+     "Start with names whose meaning you love, then check whether the name appears in the Qur’an using a trusted source. Our Arabic-origin list gives meaning and pronunciation for each name."),
+    ("What are the most popular Muslim baby names?",
+     "Popularity varies by country and year, and we do not invent rankings. Browse Arabic-origin names and our meaning guides, and shortlist the names whose meanings fit your family."),
 ])
 
 for _w, _words, _ex, _note in MEANING_GUIDES:
@@ -1462,7 +1611,9 @@ def main():
           "window.NAMES_INDEX = " + json.dumps(idx, ensure_ascii=False, separators=(",", ":")) + ";\n")
     urls = ["/", "/names/", "/sibling-matcher/", "/origins/", "/about/", "/privacy/",
             "/guides/", "/guides/how-to-choose-a-baby-name/",
-            "/guides/choosing-a-middle-name/"]
+            "/guides/choosing-a-middle-name/",
+            "/guides/rare-unique-baby-names/",
+            "/guides/when-should-muslim-baby-be-named/"]
     urls += [f"/guides/names-that-mean-{w}/" for w, _words, _ex, _note in MEANING_GUIDES]
     urls += ["/lists/biblical-names/", "/lists/short-names/", "/lists/classic-names/",
              "/lists/nature-names/", "/lists/trending-names/", "/lists/girl-names/",
