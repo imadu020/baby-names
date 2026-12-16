@@ -233,3 +233,6 @@ a.tag{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px}
   .hero-grid>*{min-width:0}
   .searchrow input{min-width:0}
 }
+
+/* 16 Dec 2026 ads audit: leader hidden+unloaded on phones; wide creatives contained */
+@media (max-width:760px){.ad-slot.leader-slot{display:none}}
